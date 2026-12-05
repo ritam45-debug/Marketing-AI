@@ -305,7 +305,7 @@ export const FrameworkVisualizer: React.FC<{
 
         {vType === 'quadrant-2x2' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            {comps.slice(0, 4).map((comp, idx) => (
+            {comps.map((comp, idx) => (
               <div
                 key={comp.component}
                 className="mg-surface-alt rounded-xl p-4 border-t-4 space-y-2 text-xs"

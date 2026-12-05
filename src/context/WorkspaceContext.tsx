@@ -9,7 +9,9 @@ import {
   CampaignBlueprintResult,
   CaseDeckCritiqueResult,
   CompanyDossier,
+  ConsultingPreset,
   ExecutionMode,
+  FrameworkPreset,
   GroundedSource,
   IndustryProfileId,
   IndustrySizingResult,
@@ -119,6 +121,12 @@ interface WorkspaceContextValue {
   saveFrameworkSession: (session: SavedFrameworkSession) => void;
   setActiveFrameworkSessionId: (id: string | null) => void;
   deleteFrameworkSession: (id: string) => void;
+  frameworkPreset: FrameworkPreset | null;
+  setFrameworkPreset: (preset: FrameworkPreset | null) => void;
+  launchFrameworksWithPreset: (preset: FrameworkPreset) => void;
+  consultingPreset: ConsultingPreset | null;
+  setConsultingPreset: (preset: ConsultingPreset | null) => void;
+  launchConsultingFromFramework: (session: SavedFrameworkSession) => void;
   addAdvisorMessage: (msg: AdvisorMessage) => void;
   exportWorkspace: () => void;
   resetWorkspace: () => void;
@@ -169,6 +177,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [byokKey, setByokKey] = useState<string>(getStoredByokKey);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAdvisorOpen, setIsAdvisorOpen] = useState(false);
+  const [frameworkPreset, setFrameworkPreset] = useState<FrameworkPreset | null>(null);
+  const [consultingPreset, setConsultingPreset] = useState<ConsultingPreset | null>(null);
 
   const { tier } = resolveActiveApiKey();
   const executionMode: ExecutionMode = tier === 'tier3_demo' ? 'demo' : 'live';
@@ -264,6 +274,29 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       activeFrameworkSessionId:
         p.activeFrameworkSessionId === id ? null : p.activeFrameworkSessionId,
     }));
+  const launchFrameworksWithPreset = (preset: FrameworkPreset) => {
+    setFrameworkPreset(preset);
+    setActivePage('frameworks');
+  };
+  const launchConsultingFromFramework = (session: SavedFrameworkSession) => {
+    const subject =
+      session.context.companyOrBrand ||
+      session.context.productOrService ||
+      state.companyDossier?.companyName ||
+      '';
+    const topRec =
+      session.synthesis?.unifiedPriorityPlan[0]?.priorityAction ||
+      session.analyses[0]?.actionableRecommendations[0]?.action ||
+      '';
+    setConsultingPreset({
+      companyName: subject,
+      question: `Convert our completed ${session.frameworkNames.join(
+        ' + '
+      )} framework findings for ${subject || 'this business'} into a prioritized strategic action plan and 12-month implementation roadmap. Key starting priority: ${topRec}`,
+      linkedFrameworkSessionId: session.id,
+    });
+    setActivePage('consulting');
+  };
   const addAdvisorMessage = (msg: AdvisorMessage) =>
     setState((p) => ({ ...p, advisorHistory: [...p.advisorHistory, msg] }));
 
@@ -320,6 +353,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         saveFrameworkSession,
         setActiveFrameworkSessionId,
         deleteFrameworkSession,
+        frameworkPreset,
+        setFrameworkPreset,
+        launchFrameworksWithPreset,
+        consultingPreset,
+        setConsultingPreset,
+        launchConsultingFromFramework,
         addAdvisorMessage,
         exportWorkspace,
         resetWorkspace,

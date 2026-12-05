@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Award, Building2, Check, Copy, Loader2, Megaphone, Sparkles, Target, Users } from 'lucide-react';
+import { Award, Building2, Check, Copy, FlaskConical, Loader2, Megaphone, Sparkles, Target, Users } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -25,7 +25,7 @@ const CHANNEL_COLORS = [
 ];
 
 export const CampaignConsultPage: React.FC = () => {
-  const { state, setCampaignBlueprint } = useWorkspace();
+  const { state, setCampaignBlueprint, launchFrameworksWithPreset } = useWorkspace();
 
   const [product, setProduct] = useState('');
   const [goal, setGoal] = useState('');
@@ -88,19 +88,44 @@ export const CampaignConsultPage: React.FC = () => {
         title="Ad & Promotional Campaign Consultation"
         subtitle="Turn a campaign brief into audience psychographics, creative direction, budget & outcome KPIs, channel mix, editable ad copy, and real-world case benchmarks."
         rightSlot={
-          activeCompany && (
+          <div className="flex flex-wrap items-center gap-2">
+            {activeCompany && (
+              <button
+                type="button"
+                onClick={() => {
+                  setProduct(activeCompany.companyName);
+                  if (!audience) setAudience(activeCompany.overview.targetAudience);
+                }}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold mg-card rounded-lg hover:opacity-90"
+              >
+                <Building2 className="w-3.5 h-3.5" style={{ color: 'var(--mg-primary)' }} />
+                <span>Pre-fill from {activeCompany.companyName}</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => {
-                setProduct(activeCompany.companyName);
-                if (!audience) setAudience(activeCompany.overview.targetAudience);
-              }}
+              onClick={() =>
+                launchFrameworksWithPreset({
+                  objectiveId: 'campaign',
+                  productOrService: blueprint?.productName || product || activeCompany?.companyName,
+                  targetCustomer: audience || blueprint?.audiencePsychographics?.buyerProfile,
+                  businessObjective: goal || blueprint?.bigIdea,
+                  suggestedFrameworkIds: [
+                    'sostac-framework',
+                    'race-framework-comms',
+                    'aida-campaign',
+                    'see-think-do-care',
+                    'aarrr-pirate-metrics',
+                  ],
+                  sourceModuleLabel: 'Campaign & Growth Studio',
+                })
+              }
               className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold mg-card rounded-lg hover:opacity-90"
             >
-              <Building2 className="w-3.5 h-3.5" style={{ color: 'var(--mg-primary)' }} />
-              <span>Pre-fill from {activeCompany.companyName}</span>
+              <FlaskConical className="w-3.5 h-3.5" style={{ color: 'var(--mg-secondary)' }} />
+              <span>Apply Growth &amp; Campaign Frameworks</span>
             </button>
-          )
+          </div>
         }
       />
 

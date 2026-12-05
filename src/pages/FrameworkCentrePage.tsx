@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -142,6 +142,9 @@ export const FrameworkCentrePage: React.FC = () => {
     saveFrameworkSession,
     setActiveFrameworkSessionId,
     deleteFrameworkSession,
+    frameworkPreset,
+    setFrameworkPreset,
+    launchConsultingFromFramework,
   } = useWorkspace();
 
   const activeCompany = state.companyDossier;
@@ -199,6 +202,37 @@ export const FrameworkCentrePage: React.FC = () => {
   // Saved comparison state
   const [compareSessionA, setCompareSessionA] = useState<string>('');
   const [compareSessionB, setCompareSessionB] = useState<string>('');
+  const [presetSuggestions, setPresetSuggestions] = useState<{
+    sourceModuleLabel: string;
+    suggestedIds: string[];
+  } | null>(null);
+
+  useEffect(() => {
+    if (frameworkPreset) {
+      setWorkspaceTab('studio');
+      if (frameworkPreset.objectiveId) setObjectiveId(frameworkPreset.objectiveId);
+      if (frameworkPreset.companyOrBrand) setCompanyOrBrand(frameworkPreset.companyOrBrand);
+      if (frameworkPreset.industry) setIndustry(frameworkPreset.industry);
+      if (frameworkPreset.productOrService) setProductOrService(frameworkPreset.productOrService);
+      if (frameworkPreset.geographicMarket) setGeographicMarket(frameworkPreset.geographicMarket);
+      if (frameworkPreset.businessObjective) setBusinessObjective(frameworkPreset.businessObjective);
+      if (frameworkPreset.targetCustomer) setTargetCustomer(frameworkPreset.targetCustomer);
+      if (frameworkPreset.availableInfo) setAvailableInfo(frameworkPreset.availableInfo);
+      if (typeof frameworkPreset.isFictionalOrNewIdea === 'boolean') {
+        setIsFictionalOrNewIdea(frameworkPreset.isFictionalOrNewIdea);
+      }
+      if (frameworkPreset.suggestedFrameworkIds?.length) {
+        setPresetSuggestions({
+          sourceModuleLabel: frameworkPreset.sourceModuleLabel || 'Connected MarkeGuard Module',
+          suggestedIds: frameworkPreset.suggestedFrameworkIds,
+        });
+        setWizardStep(2);
+      } else {
+        setWizardStep(1);
+      }
+      setFrameworkPreset(null);
+    }
+  }, [frameworkPreset, setFrameworkPreset]);
 
   const filteredFrameworks = useMemo(() => {
     return searchFrameworks({
@@ -558,6 +592,61 @@ export const FrameworkCentrePage: React.FC = () => {
                     </button>
                   </div>
                 </div>
+
+                {/* Optional Cross-Module Suggested Frameworks (User Confirms Explicit Choice) */}
+                {presetSuggestions && presetSuggestions.suggestedIds.length > 0 && (
+                  <div className="mg-card rounded-xl p-4 border space-y-2.5 text-xs" style={{ borderColor: 'var(--mg-secondary)' }}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold">
+                        Suggested from {presetSuggestions.sourceModuleLabel} (Click to Add or Ignore)
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSelectedFrameworkIds((prev) =>
+                              Array.from(new Set([...prev, ...presetSuggestions.suggestedIds.filter((id) => Boolean(FRAMEWORK_BY_ID[id]))]))
+                            )
+                          }
+                          className="px-2.5 py-1 rounded text-[11px] font-semibold text-white"
+                          style={{ backgroundColor: 'var(--mg-secondary)' }}
+                        >
+                          Confirm Suggested Set
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPresetSuggestions(null)}
+                          className="text-[11px] hover:underline"
+                          style={{ color: 'var(--mg-text-muted)' }}
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {presetSuggestions.suggestedIds
+                        .map((id) => FRAMEWORK_BY_ID[id])
+                        .filter((f): f is FrameworkDefinition => Boolean(f))
+                        .map((fw) => {
+                          const picked = selectedFrameworkIds.includes(fw.id);
+                          return (
+                            <button
+                              key={fw.id}
+                              type="button"
+                              onClick={() => toggleFrameworkSelection(fw.id)}
+                              className={`px-2.5 py-1 rounded-md border text-[11px] font-semibold ${
+                                picked ? 'text-white border-transparent' : 'mg-surface-alt'
+                              }`}
+                              style={picked ? { backgroundColor: 'var(--mg-primary)' } : { borderColor: 'var(--mg-border)' }}
+                            >
+                              {picked ? '✓ ' : '+ '}
+                              {fw.name}
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Selected Frameworks Queue Tray */}
                 <div className="mg-surface-alt rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -1474,12 +1563,12 @@ export const FrameworkCentrePage: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setActivePage('consulting')}
+                      onClick={() => launchConsultingFromFramework(activeSession)}
                       className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold text-white rounded-lg hover:opacity-95"
                       style={{ backgroundColor: 'var(--mg-secondary)' }}
                     >
                       <Briefcase className="w-3.5 h-3.5" />
-                      <span>Strategic Consulting Centre</span>
+                      <span>Convert to Action Plan</span>
                     </button>
                     <button
                       type="button"
@@ -1650,6 +1739,35 @@ export const FrameworkCentrePage: React.FC = () => {
                           <strong>Objective:</strong> {a.analysisObjective}
                         </div>
                       </div>
+
+                      {/* Section 4A & 4C Metadata: Identification, Useful Situations, Required Info & Inputs Used */}
+                      {(() => {
+                        const def = FRAMEWORK_BY_ID[a.frameworkId];
+                        return (
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t text-xs" style={{ borderColor: 'var(--mg-border)' }}>
+                            <div className="mg-surface-alt rounded-lg p-3 space-y-1">
+                              <div className="font-bold">Purpose &amp; Useful Situations</div>
+                              <p style={{ color: 'var(--mg-text-muted)' }}>
+                                {def ? `${def.purpose} Best for: ${def.usefulSituations.join(', ')}.` : a.frameworkExplanation}
+                              </p>
+                            </div>
+                            <div className="mg-surface-alt rounded-lg p-3 space-y-1">
+                              <div className="font-bold">Required Information</div>
+                              <p style={{ color: 'var(--mg-text-muted)' }}>
+                                {def ? def.requiredInformation.join('; ') : 'Company & market context'}
+                              </p>
+                            </div>
+                            <div className="mg-surface-alt rounded-lg p-3 space-y-1">
+                              <div className="font-bold">Inputs &amp; Information Used</div>
+                              <ul className="list-disc pl-4 space-y-0.5" style={{ color: 'var(--mg-text-muted)' }}>
+                                {a.inputsAndInfoUsed.map((inp, idx) => (
+                                  <li key={idx}>{inp}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     {/* B. Connected Framework Visualization */}
@@ -1902,23 +2020,66 @@ export const FrameworkCentrePage: React.FC = () => {
 
                   {sessionA && sessionB && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                      {[sessionA, sessionB].map((s) => (
-                        <div key={s.id} className="mg-surface-alt rounded-xl p-4 space-y-2">
-                          <div className="font-display text-sm font-bold">{s.title}</div>
-                          <div style={{ color: 'var(--mg-text-muted)' }}>
-                            {s.context.companyOrBrand} · {s.context.industry} · {s.createdAt}
+                      {[sessionA, sessionB].map((s) => {
+                        const scorable = s.analyses.filter(
+                          (x) => x.scorable && typeof x.strategicScore === 'number'
+                        );
+                        const avgScore =
+                          scorable.length > 0
+                            ? Math.round(
+                                scorable.reduce((acc, x) => acc + (x.strategicScore ?? 0), 0) /
+                                  scorable.length
+                              )
+                            : null;
+                        const kpis = s.analyses.flatMap((x) => x.relevantKpis).slice(0, 3);
+                        return (
+                          <div key={s.id} className="mg-surface-alt rounded-xl p-4 space-y-2.5 border" style={{ borderColor: 'var(--mg-border)' }}>
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <div className="font-display text-sm font-bold">{s.title}</div>
+                                <div className="text-[11px]" style={{ color: 'var(--mg-text-muted)' }}>
+                                  {s.context.companyOrBrand || s.context.productOrService} · {s.context.industry} · {s.createdAt}
+                                </div>
+                              </div>
+                              {avgScore !== null && (
+                                <span
+                                  className="px-2 py-0.5 rounded font-mono text-[11px] font-bold text-white shrink-0"
+                                  style={{ backgroundColor: 'var(--mg-primary)' }}
+                                >
+                                  {avgScore}/100
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] font-semibold" style={{ color: 'var(--mg-secondary)' }}>
+                              Frameworks: {s.frameworkNames.join(', ')}
+                            </div>
+                            <p className="leading-relaxed">
+                              {s.synthesis?.consolidatedRecommendation ||
+                                s.analyses[0]?.executiveSummary}
+                            </p>
+                            <div className="mg-card rounded-lg p-2.5 space-y-1 text-[11px]">
+                              <div>
+                                <strong>Key Finding:</strong>{' '}
+                                {s.analyses[0]?.findingsAndInterpretation[0]}
+                              </div>
+                              <div style={{ color: 'var(--mg-text-muted)' }}>
+                                <strong>Primary Risk / Gap:</strong>{' '}
+                                {s.analyses[0]?.gapsAndRisks[0]}
+                              </div>
+                              <div>
+                                <strong>Priority Action:</strong>{' '}
+                                {s.synthesis?.unifiedPriorityPlan[0]?.priorityAction ||
+                                  s.analyses[0]?.actionableRecommendations[0]?.action}
+                              </div>
+                              {kpis.length > 0 && (
+                                <div style={{ color: 'var(--mg-text-muted)' }}>
+                                  <strong>KPIs:</strong> {kpis.join(' · ')}
+                                </div>
+                              )}
+                            </div>
                           </div>
-                          <p className="leading-relaxed">
-                            {s.synthesis?.consolidatedRecommendation ||
-                              s.analyses[0]?.executiveSummary}
-                          </p>
-                          <div className="font-semibold">
-                            Top Action:{' '}
-                            {s.synthesis?.unifiedPriorityPlan[0]?.priorityAction ||
-                              s.analyses[0]?.actionableRecommendations[0]?.action}
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </section>

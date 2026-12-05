@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Briefcase,
   Building2,
   CheckCircle2,
   Compass,
+  FlaskConical,
   Loader2,
   MessageSquarePlus,
   Send,
@@ -33,17 +34,37 @@ export const StrategicConsultingPage: React.FC = () => {
     setActivePage,
     setSelectedIndustryId,
     setConsultingReport,
+    consultingPreset,
+    setConsultingPreset,
   } = useWorkspace();
 
   const activeCompany = state.companyDossier;
+  const savedSessions = state.frameworkSessions || [];
   const [companyInput, setCompanyInput] = useState('');
   const [practiceId, setPracticeId] = useState<ConsultingPracticeId>('brand-strategy');
   const [engagementMode, setEngagementMode] = useState<EngagementModeId>('consulting-report');
   const [question, setQuestion] = useState('');
+  const [linkedSessionId, setLinkedSessionId] = useState<string>(
+    () => savedSessions[0]?.id || ''
+  );
   const [loading, setLoading] = useState(false);
 
   const [followUpInput, setFollowUpInput] = useState('');
   const [followUpLoading, setFollowUpLoading] = useState(false);
+
+  useEffect(() => {
+    if (consultingPreset) {
+      if (consultingPreset.companyName) setCompanyInput(consultingPreset.companyName);
+      if (consultingPreset.question) setQuestion(consultingPreset.question);
+      if (consultingPreset.linkedFrameworkSessionId) {
+        setLinkedSessionId(consultingPreset.linkedFrameworkSessionId);
+      }
+      setConsultingPreset(null);
+    }
+  }, [consultingPreset, setConsultingPreset]);
+
+  const linkedFrameworkSession =
+    savedSessions.find((s) => s.id === linkedSessionId) || null;
 
   const selectedIndustry =
     INDUSTRY_PROFILES.find((i) => i.id === state.selectedIndustryId) || INDUSTRY_PROFILES[0];
@@ -60,6 +81,7 @@ export const StrategicConsultingPage: React.FC = () => {
       engagementMode,
       question: question.trim(),
       companyContext: activeCompany,
+      frameworkSession: linkedFrameworkSession,
     });
     setConsultingReport(res);
     setLoading(false);
@@ -124,6 +146,33 @@ export const StrategicConsultingPage: React.FC = () => {
           </button>
         )}
       </section>
+
+      {/* Connected Framework Findings Selector */}
+      {savedSessions.length > 0 && (
+        <section className="mg-card rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+          <div className="space-y-0.5">
+            <div className="font-bold flex items-center gap-1.5">
+              <FlaskConical className="w-4 h-4" style={{ color: 'var(--mg-secondary)' }} />
+              <span>Connect Framework Analysis Findings to Recommendations</span>
+            </div>
+            <p style={{ color: 'var(--mg-text-muted)' }}>
+              Optionally attach a saved Framework Centre session so its diagnosis, risks, and synthesis shape this consulting roadmap.
+            </p>
+          </div>
+          <select
+            value={linkedSessionId}
+            onChange={(e) => setLinkedSessionId(e.target.value)}
+            className="h-9 px-3 mg-input rounded-lg max-w-sm"
+          >
+            <option value="">Do not attach framework findings</option>
+            {savedSessions.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title} ({s.createdAt})
+              </option>
+            ))}
+          </select>
+        </section>
+      )}
 
       {/* Consulting Assignment Builder */}
       <form

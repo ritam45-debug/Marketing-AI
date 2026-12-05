@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart3, Building2, Loader2 } from 'lucide-react';
+import { BarChart3, Building2, FlaskConical, Loader2 } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -17,7 +17,7 @@ import { useWorkspace } from '../context/WorkspaceContext';
 import { generateIndustrySizing } from '../services/groundedAi';
 
 export const MarketSizingPage: React.FC = () => {
-  const { state, setIndustrySizing } = useWorkspace();
+  const { state, setIndustrySizing, launchFrameworksWithPreset } = useWorkspace();
 
   // Strictly blank inputs
   const [industry, setIndustry] = useState('');
@@ -113,20 +113,44 @@ export const MarketSizingPage: React.FC = () => {
         title="Industry Analysis & Dual Market Sizing"
         subtitle="Quantify TAM, SAM, and SOM with transparent Top-Down vs. Bottom-Up assumptions, verified-vs-estimated disclosures, and sensitivity scenarios."
         rightSlot={
-          activeCompany && (
+          <div className="flex flex-wrap items-center gap-2">
+            {activeCompany && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  setIndustry(activeCompany.industry);
+                  runAnalysis(activeCompany.industry, region);
+                }}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold mg-card rounded-lg hover:opacity-90"
+              >
+                <Building2 className="w-3.5 h-3.5" style={{ color: 'var(--mg-primary)' }} />
+                <span>Size {activeCompany.companyName}’s Industry</span>
+              </button>
+            )}
             <button
               type="button"
-              disabled={loading}
-              onClick={() => {
-                setIndustry(activeCompany.industry);
-                runAnalysis(activeCompany.industry, region);
-              }}
+              onClick={() =>
+                launchFrameworksWithPreset({
+                  objectiveId: 'industry',
+                  industry: data?.industryName || industry || activeCompany?.industry,
+                  geographicMarket: data?.region || region,
+                  suggestedFrameworkIds: [
+                    'tam-sam-som',
+                    'top-down-sizing',
+                    'bottom-up-sizing',
+                    'market-attractiveness-research',
+                    'pestle-analysis',
+                  ],
+                  sourceModuleLabel: 'Industry & Market Sizing',
+                })
+              }
               className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold mg-card rounded-lg hover:opacity-90"
             >
-              <Building2 className="w-3.5 h-3.5" style={{ color: 'var(--mg-primary)' }} />
-              <span>Size {activeCompany.companyName}’s Industry</span>
+              <FlaskConical className="w-3.5 h-3.5" style={{ color: 'var(--mg-secondary)' }} />
+              <span>Apply Market Frameworks</span>
             </button>
-          )
+          </div>
         }
       />
 

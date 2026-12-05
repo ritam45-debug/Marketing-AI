@@ -431,6 +431,13 @@ export interface CaseDeckCritiqueResult {
     keyTakeaway: string;
     recommendedVisual: string;
   }>;
+  frameworkEvaluation?: Array<{
+    frameworkId: string;
+    frameworkName: string;
+    whyRelevant: string;
+    applicationStatus: 'Applied Well' | 'Partially Applied' | 'Missing / Misapplied';
+    critique: string;
+  }>;
   blindSpots: string[];
   judgeQaPrep: Array<{
     likelyQuestion: string;
@@ -658,5 +665,25 @@ export interface SavedFrameworkSession {
   frameworkNames: string[];
   analyses: SingleFrameworkAnalysis[];
   synthesis: MultiFrameworkSynthesis | null;
+}
+
+export interface FrameworkPreset {
+  objectiveId?: FrameworkObjectiveId;
+  companyOrBrand?: string;
+  industry?: string;
+  productOrService?: string;
+  geographicMarket?: string;
+  businessObjective?: string;
+  targetCustomer?: string;
+  availableInfo?: string;
+  isFictionalOrNewIdea?: boolean;
+  suggestedFrameworkIds?: string[];
+  sourceModuleLabel?: string;
+}
+
+export interface ConsultingPreset {
+  companyName?: string;
+  question?: string;
+  linkedFrameworkSessionId?: string;
 }
 

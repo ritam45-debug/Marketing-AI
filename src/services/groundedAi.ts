@@ -17,6 +17,7 @@ import {
   MarketingNewsItem,
   NewsCategory,
   PositioningBrand,
+  SavedFrameworkSession,
   SeoGrowthResult,
   SharePlcPricingResult,
   SocialTrendsResult,
@@ -613,6 +614,7 @@ export async function generateStrategicConsultingReport(params: {
   engagementMode: EngagementModeId;
   question: string;
   companyContext?: CompanyDossier | null;
+  frameworkSession?: SavedFrameworkSession | null;
 }): Promise<StrategicConsultingReport> {
   const { apiKey } = resolveActiveApiKey();
   const industryProfile =
@@ -627,6 +629,14 @@ export async function generateStrategicConsultingReport(params: {
     params.companyContext?.companyName ||
     `${industryProfile.name} Client`;
 
+  const fwDigest = params.frameworkSession
+    ? `COMPLETED FRAMEWORK INTELLIGENCE (${params.frameworkSession.frameworkNames.join(', ')}):
+- Executive Synthesis: ${params.frameworkSession.synthesis?.consolidatedRecommendation || params.frameworkSession.analyses[0]?.executiveSummary || ''}
+- Key Framework Findings: ${params.frameworkSession.analyses.flatMap((a) => a.findingsAndInterpretation.slice(0, 2)).join(' | ')}
+- Framework Risks & Gaps: ${params.frameworkSession.analyses.flatMap((a) => a.gapsAndRisks.slice(0, 1)).join(' | ')}
+- Framework Priority Actions: ${params.frameworkSession.analyses.flatMap((a) => a.actionableRecommendations.slice(0, 1).map((r) => `${r.action} (${r.horizon})`)).join(' | ')}`
+    : '';
+
   if (apiKey) {
     try {
       const prompt = `Produce an authoritative Management & Marketing Consulting deliverable.
@@ -640,6 +650,7 @@ INDUSTRY PROFILE: ${industryProfile.name}
 - Regulatory Constraints: ${industryProfile.regulatoryConstraints}
 
 ${serializeCompanyContext(params.companyContext)}
+${fwDigest}
 
 CHOSEN CONSULTING PRACTICE: ${practice.label} (${practice.shortDesc})
 ENGAGEMENT FORMAT: ${engagement.label} (${engagement.desc})
@@ -648,6 +659,7 @@ CLIENT QUESTION / BRIEF: "${params.question}"
 ADAPTATION RULE:
 - If Engagement Format is "Quick Business Answer", keep lists tight (1–2 crisp points per block) so it reads fast while retaining logic and actionability.
 - If Engagement Format is "Strategic Consulting Report" or deep modes, provide thorough McKinsey/BCG/CMO-grade depth tailored specifically to ${targetCompany} in ${industryProfile.name}.
+- If COMPLETED FRAMEWORK INTELLIGENCE is supplied above, directly integrate its findings into Problem Identification, Strategic Analysis, and Roadmap sequencing.
 - For EVERY roadmap action, specify: What to do, Why, How to execute, Owner, Resources required, What could go wrong, and Outcome KPI.
 - Never fabricate facts. Clearly separate Verified Facts, Estimates/Assumptions, and Data Gaps.
 
@@ -829,18 +841,24 @@ Return ONLY valid JSON:
       ],
     },
     strategicAnalysis: {
-      frameworksApplied: [
-        {
-          framework: `${practice.label} Diagnostic + Industry Value Chain`,
-          whyRelevant: `Matches ${targetCompany}'s ${engagement.label} goal directly against ${industryProfile.name}'s channel and buyer economics.`,
-          companyApplication: `Maps how ${targetCompany} moves buyers from initial trigger across ${industryProfile.distributionModel} while protecting ${industryProfile.industryKpis[0]}.`,
-        },
-        {
-          framework: 'STP + Unit Economics Trade-Off Matrix',
-          whyRelevant: 'Prevents spreading limited marketing budget thinly across low-margin segments.',
-          companyApplication: `Concentrates ${targetCompany}'s resources on top-converting customer cohorts and high-margin offers first.`,
-        },
-      ],
+      frameworksApplied: params.frameworkSession
+        ? params.frameworkSession.analyses.slice(0, 3).map((fa) => ({
+            framework: `${fa.frameworkName} (Connected Framework Analysis)`,
+            whyRelevant: `Applied directly from your completed Framework Centre session (${fa.dataConfidence}).`,
+            companyApplication: `${fa.executiveSummary} Key priority: ${fa.actionableRecommendations[0]?.action || fa.findingsAndInterpretation[0] || ''}`,
+          }))
+        : [
+            {
+              framework: `${practice.label} Diagnostic + Industry Value Chain`,
+              whyRelevant: `Matches ${targetCompany}'s ${engagement.label} goal directly against ${industryProfile.name}'s channel and buyer economics.`,
+              companyApplication: `Maps how ${targetCompany} moves buyers from initial trigger across ${industryProfile.distributionModel} while protecting ${industryProfile.industryKpis[0]}.`,
+            },
+            {
+              framework: 'STP + Unit Economics Trade-Off Matrix',
+              whyRelevant: 'Prevents spreading limited marketing budget thinly across low-margin segments.',
+              companyApplication: `Concentrates ${targetCompany}'s resources on top-converting customer cohorts and high-margin offers first.`,
+            },
+          ],
       practiceDeepDive: practice.focusAreas.slice(0, 3).map((area, idx) => ({
         dimension: area,
         diagnosis: `Current execution in ${area} leaves value uncaptured when buyers compare ${targetCompany} against ${industryProfile.name} rivals.`,
@@ -1610,6 +1628,15 @@ Return ONLY valid JSON:
     { "slideNo": 5, "title": string, "keyTakeaway": string, "recommendedVisual": string },
     { "slideNo": 6, "title": string, "keyTakeaway": string, "recommendedVisual": string }
   ],
+  "frameworkEvaluation": [
+    {
+      "frameworkId": "e.g. stp-framework | porters-five-forces | tam-sam-som | aarrr-pirate-metrics | keller-cbbe-pyramid",
+      "frameworkName": string,
+      "whyRelevant": string,
+      "applicationStatus": "Applied Well" | "Partially Applied" | "Missing / Misapplied",
+      "critique": string
+    }
+  ],
   "blindSpots": [string, string, string],
   "judgeQaPrep": [
     { "likelyQuestion": string, "winningDefense": string },
@@ -1657,6 +1684,40 @@ Return ONLY valid JSON:
       { slideNo: 4, title: 'Strategic Options Evaluated (Why Our Pick Wins)', keyTakeaway: 'Score 3 alternatives transparently on Impact, Cost, Risk, and Speed.', recommendedVisual: 'Weighted Decision Matrix' },
       { slideNo: 5, title: 'Phased Go-to-Market & Execution Roadmap', keyTakeaway: 'Specify owners, channels, and budget across 0–30d, 31–90d, 3–6m, and 6–12m.', recommendedVisual: 'Gantt Roadmap + Channel Split' },
       { slideNo: 6, title: 'Financial ROI, Sensitivity & Risk Mitigation', keyTakeaway: 'Present Base/Conservative/Upside payback plus top 3 execution mitigations.', recommendedVisual: 'Sensitivity Chart + Risk Table' },
+    ],
+    frameworkEvaluation: [
+      {
+        frameworkId: 'tam-sam-som',
+        frameworkName: 'TAM-SAM-SOM',
+        whyRelevant: 'Establishes credible commercial headroom and justifies Year-1 capture targets to case judges.',
+        applicationStatus: hasDraft ? 'Partially Applied' : 'Missing / Misapplied',
+        critique: hasDraft
+          ? 'Market sizing needs clearer Bottom-Up customer unit math alongside Top-Down category percentages.'
+          : 'No explicit TAM-SAM-SOM bridge is present yet; build both Top-Down and Bottom-Up estimates on Slide 2.',
+      },
+      {
+        frameworkId: 'stp-framework',
+        frameworkName: 'STP Framework',
+        whyRelevant: 'Prevents diluting limited case competition budgets across broad, undifferentiated demographics.',
+        applicationStatus: hasDraft ? 'Partially Applied' : 'Missing / Misapplied',
+        critique: hasDraft
+          ? 'Target segment selection should link explicitly to unit margin and fastest payback wedge.'
+          : 'Define 3 candidate buyer segments, justify 1 priority beachhead, and draft a crisp positioning statement.',
+      },
+      {
+        frameworkId: 'porters-five-forces',
+        frameworkName: "Porter's Five Forces",
+        whyRelevant: 'Evaluates competitor retaliation risk, supplier leverage, and switching barriers before committing GTM spend.',
+        applicationStatus: 'Missing / Misapplied',
+        critique: 'Include explicit assessment of incumbent retaliation speed and customer switching costs to strengthen Risk Analysis.',
+      },
+      {
+        frameworkId: 'aarrr-pirate-metrics',
+        frameworkName: 'AARRR / Pirate Metrics',
+        whyRelevant: 'Connects acquisition channels directly to activation, retention cohorts, and revenue payback.',
+        applicationStatus: hasDraft ? 'Partially Applied' : 'Missing / Misapplied',
+        critique: 'Judges reward cases that prove post-acquisition retention economics instead of awareness spend alone.',
+      },
     ],
     blindSpots: [
       'Avoid vague recommendations like "run social ads"—specify exact target cohort, channel split, CAC assumption, and payback window.',

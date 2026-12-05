@@ -24,7 +24,7 @@ import { useWorkspace } from '../context/WorkspaceContext';
 import { analyzeCaseDeck } from '../services/groundedAi';
 
 export const CaseDeckPage: React.FC = () => {
-  const { state, setCaseDeck, setActivePage } = useWorkspace();
+  const { state, setCaseDeck, launchFrameworksWithPreset } = useWorkspace();
 
   const [casePrompt, setCasePrompt] = useState('');
   const [draftOutline, setDraftOutline] = useState('');
@@ -41,6 +41,16 @@ export const CaseDeckPage: React.FC = () => {
     setLoading(false);
   };
 
+  const handleLaunchFrameworksFromCase = () => {
+    launchFrameworksWithPreset({
+      objectiveId: 'company',
+      businessObjective: casePrompt.trim() || critique?.executiveDiagnosis || '',
+      availableInfo: draftOutline.trim(),
+      suggestedFrameworkIds: critique?.frameworkEvaluation?.map((f) => f.frameworkId),
+      sourceModuleLabel: 'Case Competition Deck Analyzer',
+    });
+  };
+
   return (
     <div className="space-y-8">
       <PageHeader
@@ -50,7 +60,7 @@ export const CaseDeckPage: React.FC = () => {
         rightSlot={
           <button
             type="button"
-            onClick={() => setActivePage('frameworks')}
+            onClick={handleLaunchFrameworksFromCase}
             className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold mg-card rounded-lg hover:opacity-90"
           >
             <Compass className="w-3.5 h-3.5" style={{ color: 'var(--mg-primary)' }} />
@@ -216,6 +226,60 @@ export const CaseDeckPage: React.FC = () => {
               ))}
             </div>
           </section>
+
+          {/* Framework Identification & Application Audit */}
+          {critique.frameworkEvaluation && critique.frameworkEvaluation.length > 0 && (
+            <section
+              className="mg-card rounded-xl p-6 border-t-4 space-y-4"
+              style={{ borderTopColor: 'var(--mg-primary)' }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-lg font-bold">
+                    Relevant Frameworks &amp; Case Application Audit
+                  </h2>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--mg-text-muted)' }}>
+                    Identifies which marketing and strategy frameworks fit this case and evaluates whether your draft applies them rigorously
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLaunchFrameworksFromCase}
+                  style={{ backgroundColor: 'var(--mg-primary)' }}
+                  className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold text-white rounded-lg hover:opacity-95 whitespace-nowrap"
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>Open in Framework Centre</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                {critique.frameworkEvaluation.map((fe) => (
+                  <div key={fe.frameworkName} className="mg-surface-alt rounded-xl p-4 space-y-2 border" style={{ borderColor: 'var(--mg-border)' }}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display text-sm font-bold">{fe.frameworkName}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                          fe.applicationStatus === 'Applied Well'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : fe.applicationStatus === 'Partially Applied'
+                              ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                              : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                        }`}
+                      >
+                        {fe.applicationStatus}
+                      </span>
+                    </div>
+                    <p style={{ color: 'var(--mg-text-muted)' }}>
+                      <strong style={{ color: 'var(--mg-text)' }}>Why Relevant:</strong> {fe.whyRelevant}
+                    </p>
+                    <p style={{ color: 'var(--mg-text-muted)' }}>
+                      <strong style={{ color: 'var(--mg-text)' }}>Judge Critique:</strong> {fe.critique}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Judge Q&A Interrogation Prep */}
           {critique.judgeQaPrep && critique.judgeQaPrep.length > 0 && (

@@ -5,6 +5,7 @@ import {
   Building2,
   Calculator,
   CheckCircle2,
+  FlaskConical,
   Loader2,
   PieChart as PieIcon,
   Search,
@@ -48,7 +49,7 @@ const PLC_CURVE_POINTS = [
 ];
 
 export const MarketSharePlcPricingPage: React.FC = () => {
-  const { state, setSharePlcPricing } = useWorkspace();
+  const { state, setSharePlcPricing, launchFrameworksWithPreset } = useWorkspace();
   const [subject, setSubject] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -130,20 +131,43 @@ export const MarketSharePlcPricingPage: React.FC = () => {
         title="Market Share, PLC & Pricing Strategy Consulting"
         subtitle="Uncover category market share concentration, diagnose Product Life Cycle position, and model pricing elasticity before changing price."
         rightSlot={
-          activeCompany && (
+          <div className="flex flex-wrap items-center gap-2">
+            {activeCompany && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  setSubject(activeCompany.companyName);
+                  runDiagnosis(activeCompany.companyName);
+                }}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold mg-card rounded-lg hover:opacity-90"
+              >
+                <Building2 className="w-3.5 h-3.5" style={{ color: 'var(--mg-primary)' }} />
+                <span>Diagnose {activeCompany.companyName}</span>
+              </button>
+            )}
             <button
               type="button"
-              disabled={loading}
-              onClick={() => {
-                setSubject(activeCompany.companyName);
-                runDiagnosis(activeCompany.companyName);
-              }}
+              onClick={() =>
+                launchFrameworksWithPreset({
+                  objectiveId: 'pricing',
+                  companyOrBrand: data?.subject || subject || activeCompany?.companyName,
+                  suggestedFrameworkIds: [
+                    'value-based-pricing',
+                    'good-better-best',
+                    'van-westendorp',
+                    'price-elasticity-demand',
+                    'product-life-cycle',
+                  ],
+                  sourceModuleLabel: 'Share, PLC & Pricing',
+                })
+              }
               className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold mg-card rounded-lg hover:opacity-90"
             >
-              <Building2 className="w-3.5 h-3.5" style={{ color: 'var(--mg-primary)' }} />
-              <span>Diagnose {activeCompany.companyName}</span>
+              <FlaskConical className="w-3.5 h-3.5" style={{ color: 'var(--mg-secondary)' }} />
+              <span>Apply Pricing &amp; PLC Frameworks</span>
             </button>
-          )
+          </div>
         }
       />
 

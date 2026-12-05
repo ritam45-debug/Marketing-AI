@@ -29,6 +29,7 @@ import {
 } from 'recharts';
 import { SourcesBar } from '../components/SourcesBar';
 import { useWorkspace } from '../context/WorkspaceContext';
+import { MARKETING_FRAMEWORKS } from '../data/marketingFrameworks';
 import { generatePositioningGrid } from '../services/groundedAi';
 import { PageId, PositioningBrand } from '../types';
 
@@ -40,7 +41,7 @@ const QUICK_LAUNCH_TOOLS: Array<{
   accent: string;
 }> = [
   { id: 'consulting', title: 'Strategic Consulting Centre', desc: '10 consulting practices, 20 industries, 10-part roadmaps & board follow-ups', icon: Briefcase, accent: 'var(--mg-primary)' },
-  { id: 'frameworks', title: 'Marketing Framework & Analysis Centre', desc: '340+ operationalized frameworks, AI recommendations, visuals & synthesis', icon: FlaskConical, accent: 'var(--mg-secondary)' },
+  { id: 'frameworks', title: 'Marketing Framework & Analysis Centre', desc: `${MARKETING_FRAMEWORKS.length} operationalized frameworks, AI recommendations, visuals & synthesis`, icon: FlaskConical, accent: 'var(--mg-secondary)' },
   { id: 'company', title: 'Company 360° Deep-Dive', desc: 'Portfolio, pricing, competitor matrix, SWOT, PESTLE, Porter’s & 7Ps', icon: Building2, accent: 'var(--mg-secondary)' },
   { id: 'sizing', title: 'Industry & Market Sizing', desc: 'CAGR trends, Top-Down/Bottom-Up SOM & sensitivity matrix', icon: BarChart3, accent: 'var(--mg-accent)' },
   { id: 'pricing-plc', title: 'Share, PLC & Pricing', desc: 'Market share chart, lifecycle curve & elasticity simulator', icon: PieChart, accent: 'var(--mg-warning)' },
@@ -59,6 +60,8 @@ export const CommandCenterPage: React.FC = () => {
     updateKpi,
     setPositioningGrid,
     setActiveFrameworkSessionId,
+    launchConsultingFromFramework,
+    launchFrameworksWithPreset,
     executionMode,
   } = useWorkspace();
 
@@ -490,19 +493,41 @@ export const CommandCenterPage: React.FC = () => {
               Completed framework intelligence, defensible scores, risks, KPIs, and strategic actions saved in your workspace
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setActivePage('frameworks')}
-            style={{ backgroundColor: 'var(--mg-primary)' }}
-            className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold text-white rounded-lg hover:opacity-95 whitespace-nowrap"
-          >
-            <FlaskConical className="w-3.5 h-3.5" />
-            <span>
-              {(state.frameworkSessions || []).length > 0
-                ? 'Run or Compare Frameworks'
-                : 'Select & Run First Framework'}
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                launchFrameworksWithPreset({
+                  objectiveId: 'new-product',
+                  isFictionalOrNewIdea: true,
+                  suggestedFrameworkIds: [
+                    'product-market-fit',
+                    'value-proposition-canvas',
+                    'tam-sam-som',
+                    'stp-framework',
+                    'van-westendorp',
+                  ],
+                  sourceModuleLabel: 'New / Fictional Product Idea',
+                })
+              }
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold mg-surface-alt rounded-lg hover:opacity-85 whitespace-nowrap"
+            >
+              <span>Test New / Fictional Product Idea</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePage('frameworks')}
+              style={{ backgroundColor: 'var(--mg-primary)' }}
+              className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold text-white rounded-lg hover:opacity-95 whitespace-nowrap"
+            >
+              <FlaskConical className="w-3.5 h-3.5" />
+              <span>
+                {(state.frameworkSessions || []).length > 0
+                  ? 'Run or Compare Frameworks'
+                  : 'Select & Run First Framework'}
+              </span>
+            </button>
+          </div>
         </div>
 
         {(state.frameworkSessions || []).length === 0 ? (
@@ -610,7 +635,7 @@ export const CommandCenterPage: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setActivePage('consulting')}
+                      onClick={() => launchConsultingFromFramework(sess)}
                       className="font-semibold hover:underline"
                       style={{ color: 'var(--mg-secondary)' }}
                     >
