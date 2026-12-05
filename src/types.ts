@@ -1,252 +1,289 @@
 export type PageId =
-  | 'overview'
   | 'command'
-  | 'engine'
-  | 'simulator'
-  | 'research'
-  | 'studio';
+  | 'company'
+  | 'sizing'
+  | 'pricing-plc'
+  | 'campaigns'
+  | 'seo'
+  | 'trends'
+  | 'case-deck'
+  | 'forecasting'
+  | 'news';
 
-export type ProvenanceTag =
-  | 'Observed Fact'
-  | 'Derived Estimate'
-  | 'Inference'
-  | 'User Input'
-  | 'AI Assumption'
-  | 'Simulation';
-
-export type SeverityLevel = 'HIGH' | 'MED' | 'LOW';
+export type ThemeId = 'royal' | 'sunset' | 'emerald' | 'midnight';
 
 export type ExecutionMode = 'live' | 'demo';
 
-export interface CompanyContextProfile {
+export interface GroundedSource {
+  title: string;
+  url: string;
+}
+
+export interface PositioningBrand {
+  id: string;
+  name: string;
+  segment: string;
+  priceTier: string;
+  estMarketSharePct: number;
+  priceScore: number; // 0 Budget -> 100 Premium
+  innovationScore: number; // 0 Traditional -> 100 Disruptive
+  reachScore: number; // 0 Niche -> 100 Mass
+  loyaltyScore: number; // 0 Transactional -> 100 Cult Following
+  highlightNote: string;
+  isFocus?: boolean;
+}
+
+export interface KpiScorecardItem {
+  id: string;
+  label: string;
+  shortCode: string;
+  unit: '$' | 'x' | '%';
+  current: number;
+  target: number;
+  tip: string;
+}
+
+export interface CompanyDossier {
   companyName: string;
-  productSummary: string;
-  pricingModel: string;
-  targetSegments: string;
-  differentiators: string;
-  brandVoice: string;
-}
-
-export interface CompetitorProfile {
-  id: string;
-  name: string;
-  category: string;
-  priceTierScore: number; // 0-100
-  featureDepthScore: number; // 0-100
-  positioning: string;
-  entryPrice: string;
-  primaryUrl: string;
-  lastChecked: string;
-}
-
-export interface SignalItem {
-  id: string;
-  code: string;
-  competitorId: string;
-  competitorName: string;
-  title: string;
-  category: 'Pricing' | 'Packaging' | 'Product' | 'Compliance' | 'Channel';
-  severity: SeverityLevel;
-  evidenceCoverage: number; // 0-100
-  sourceFreshness: string;
-  detectedAt: string;
-  sourceUrl: string;
-  status: 'Pending Decision' | 'Simulated' | 'Assigned' | 'Approved' | 'Reviewed';
-  assignee: string;
-  beforeText: string;
-  afterText: string;
-  summary: string;
-  rationale: string;
-  assumptions: string[];
-  counterarguments: string[];
-  provenance: ProvenanceTag;
-}
-
-export interface ApprovedSource {
-  id: string;
-  name: string;
-  competitor: string;
-  type: 'Pricing Page' | 'Changelog' | 'Review Stream' | 'Compliance Registry' | 'SERP Monitor';
-  cadence: string;
-  lastVerified: string;
-  precisionRate: number;
-  status: 'Verified' | 'Stale Warning';
-}
-
-export interface FiveLayerResult {
-  id: string;
-  createdAt: string;
-  executionMode: ExecutionMode;
-  competitorName: string;
-  latencyMs: number;
-  estimatedHoursSaved: number;
-  layer1Scout: {
-    noiseFilteredCount: number;
-    materialDeltas: Array<{
-      field: string;
-      before: string;
-      after: string;
-      impactNote: string;
-      provenance: ProvenanceTag;
-    }>;
-  };
-  layer2Strategist: {
-    threatScore: number;
-    opportunityScore: number;
-    impactedPersona: string;
-    strategicVulnerability: string;
-    recommendedPosture: string;
-    assumptions: string[];
-    counterarguments: string[];
-    provenance: ProvenanceTag;
-  };
-  layer3Executor: {
-    battlecard: {
-      headline: string;
-      positioningPivot: string;
-      trapQuestions: string[];
-      objectionHandlers: Array<{
-        objection: string;
-        response: string;
-      }>;
-    };
-    searchAds: Array<{
-      id: string;
-      headline1: string;
-      headline2: string;
-      description: string;
-      trademarkClean: boolean;
-    }>;
-    linkedinPost: string;
-    provenance: ProvenanceTag;
-  };
-  layer4Auditor: {
-    verdict: 'PASS' | 'REVISE';
-    evidenceCoveragePct: number;
-    trademarkCheck: 'PASS' | 'FAIL';
-    hallucinationFlags: string[];
-    complianceNotes: string[];
-  };
-  layer5Analyst: {
-    workflowLatencySec: number;
-    analystHoursSaved: number;
-    routedToQueue: boolean;
-    packetId: string;
-  };
-}
-
-export interface ApprovalAsset {
-  id: string;
-  title: string;
-  assetType: 'Battlecard' | 'Search Ad Set' | 'Executive Brief' | 'Pricing Response';
-  competitorName: string;
-  signalCode: string;
-  status: 'Pending Review' | 'Approved' | 'Changes Requested' | 'Rejected';
-  owner: string;
-  createdAt: string;
-  evidenceCoveragePct: number;
-  severity: SeverityLevel;
-  provenance: ProvenanceTag;
-  rationale: string;
-  content: {
-    summary: string;
-    trapQuestions?: string[];
-    objectionHandlers?: Array<{ objection: string; response: string }>;
-    searchAds?: Array<{ headline1: string; headline2: string; description: string }>;
-    executivePost?: string;
-  };
-  decisionHistory: Array<{
-    timestamp: string;
-    actor: string;
-    action: string;
-    note: string;
-  }>;
-}
-
-export interface SimulatorInputs {
-  currentPrice: number;
-  competitorPriceChangePct: number;
-  promoDiscountPct: number;
-  expectedLiftPct: number;
-  grossMarginPct: number;
-  churnSensitivity: number;
-  monthlyActiveAccounts: number;
-}
-
-export interface VocAnalysisResult {
+  industry: string;
   mode: ExecutionMode;
-  observedQuotes: Array<{
-    quote: string;
-    sentiment: 'Positive' | 'Friction' | 'Switching Trigger';
-    sourceTag: string;
-  }>;
-  inferredThemes: Array<{
-    theme: string;
-    frequencyLabel: string;
-    strategicImplication: string;
-  }>;
-}
-
-export interface ProductLaunchBlueprint {
-  mode: ExecutionMode;
-  advisorMode: 'advisor' | 'generator';
-  productConcept: string;
-  targetBuyer: string;
-  mvpScope: Array<{
-    capability: string;
-    priority: 'Must-Have' | 'Differentiator' | 'Defer to v2';
-    rationale: string;
-  }>;
-  marketSizing: {
-    tam: string;
-    sam: string;
-    som: string;
-    assumptions: string[];
+  sources: GroundedSource[];
+  overview: {
+    businessModel: string;
+    revenueStreams: string[];
+    targetAudience: string;
+    coreValueProposition: string;
+    recentStrategicMoves: string[];
   };
-  gtmPlan: {
+  swot: {
+    strengths: string[];
+    weaknesses: string[];
+    opportunities: string[];
+    threats: string[];
+  };
+  pestle: {
+    political: string;
+    economic: string;
+    social: string;
+    technological: string;
+    legal: string;
+    environmental: string;
+  };
+  portersFiveForces: Array<{
+    force: string;
+    level: 'Low' | 'Medium' | 'High';
+    score: number;
+    explanation: string;
+  }>;
+  stp: {
+    segmentation: string;
+    targeting: string;
+    positioning: string;
+  };
+  sevenPs: {
     product: string;
     price: string;
     place: string;
     promotion: string;
-    peopleProcessEvidence: string;
+    people: string;
+    process: string;
+    physicalEvidence: string;
   };
-  riskRegister: Array<{
-    risk: string;
-    likelihood: SeverityLevel;
-    mitigation: string;
+  ansoffMatrix: {
+    marketPenetration: string;
+    productDevelopment: string;
+    marketDevelopment: string;
+    diversification: string;
+  };
+}
+
+export interface IndustrySizingResult {
+  industryName: string;
+  region: string;
+  mode: ExecutionMode;
+  sources: GroundedSource[];
+  cagrPct: number;
+  maturityStage: 'Emerging' | 'Growth' | 'Mature' | 'Consolidating';
+  totalMarketBillions: number;
+  demandDrivers: string[];
+  consumerShifts: string[];
+  barriersToEntry: string[];
+  topDown: {
+    totalBillions: number;
+    serviceablePct: number;
+    capturePct: number;
+    notes: string[];
+  };
+  bottomUp: {
+    customerCount: number;
+    purchasesPerYear: number;
+    avgSellingPrice: number;
+    notes: string[];
+  };
+}
+
+export interface SharePlcPricingResult {
+  subject: string;
+  mode: ExecutionMode;
+  sources: GroundedSource[];
+  marketShare: Array<{
+    brand: string;
+    sharePct: number;
+    trend: 'Rising' | 'Steady' | 'Declining';
+    note: string;
+  }>;
+  hhiScore: number;
+  concentrationLabel: 'Fragmented' | 'Moderately Concentrated' | 'Leader-Dominated';
+  shareConsultingTips: string[];
+  plc: {
+    currentStage: 'Introduction' | 'Growth' | 'Maturity' | 'Decline';
+    stageIndex: number; // 0..3
+    diagnosis: string;
+    marketingPlaybook: string[];
+    distributionPlaybook: string[];
+    retentionPlaybook: string[];
+  };
+  pricing: {
+    recommendedModel: string;
+    rationale: string;
+    evaluatedModels: Array<{
+      model: string;
+      fit: 'Best Fit' | 'Viable' | 'Avoid';
+      summary: string;
+    }>;
+    simulatorDefaults: {
+      basePrice: number;
+      unitCost: number;
+      monthlyVolume: number;
+      elasticity: number;
+    };
+  };
+}
+
+export interface CampaignBlueprintResult {
+  productName: string;
+  mode: ExecutionMode;
+  sources: GroundedSource[];
+  bigIdea: string;
+  hookLine: string;
+  channelMix: Array<{ channel: string; sharePct: number; role: string }>;
+  adVariants: Array<{
+    channel: 'Google Search' | 'Meta / Instagram' | 'LinkedIn / YouTube';
+    headline1: string;
+    headline2: string;
+    description: string;
+  }>;
+  influencerConcepts: Array<{ creatorTier: string; concept: string; deliverable: string }>;
+  caseStudies: Array<{
+    brand: string;
+    campaign: string;
+    whatTheyDid: string;
+    whyItWorked: string;
+    lesson: string;
   }>;
 }
 
-export interface IntegrationItem {
-  id: string;
-  name: string;
+export interface SeoGrowthResult {
+  niche: string;
+  market: string;
+  mode: ExecutionMode;
+  sources: GroundedSource[];
+  keywordClusters: Array<{
+    keyword: string;
+    intent: 'Informational' | 'Commercial' | 'Transactional';
+    difficulty: 'Low' | 'Medium' | 'High';
+    monthlyEst: string;
+    contentAngle: string;
+  }>;
+  auditChecklist: Array<{ id: string; category: string; task: string; priority: 'High' | 'Medium' }>;
+  contentPillars: Array<{ pillar: string; targetKeywords: string; format: string }>;
+  competitorContentGaps: string[];
+}
+
+export interface SocialTrendsResult {
   category: string;
-  status: 'Connected (Read-Only)' | 'Ready to Pair' | 'Policy Gated';
-  scopeNote: string;
+  platform: string;
+  mode: ExecutionMode;
+  sources: GroundedSource[];
+  trends: Array<{
+    title: string;
+    platform: string;
+    formatType: string;
+    viralHook: string;
+    hashtags: string[];
+    culturalShift: string;
+    howToRide: string;
+  }>;
 }
 
-export interface WorkspaceState {
-  activeWorkspaceName: string;
-  companyContext: CompanyContextProfile;
-  competitors: CompetitorProfile[];
-  signals: SignalItem[];
-  sources: ApprovedSource[];
-  approvals: ApprovalAsset[];
-  simulatorInputs: SimulatorInputs;
-  integrations: IntegrationItem[];
-  lastPipelineRun: FiveLayerResult | null;
-  consultantHistory: Array<{
-    id: string;
-    role: 'user' | 'assistant';
-    text: string;
-    mode?: ExecutionMode;
-    provenance?: ProvenanceTag;
-    timestamp: string;
+export interface CaseDeckCritiqueResult {
+  mode: ExecutionMode;
+  executiveDiagnosis: string;
+  scorecard: Array<{ criterion: string; score: number; feedback: string }>;
+  slideBlueprint: Array<{
+    slideNo: number;
+    title: string;
+    keyTakeaway: string;
+    recommendedVisual: string;
   }>;
-  pilotMetrics: {
-    signalPrecisionPct: number;
-    avgEvidenceCoveragePct: number;
-    avgDecisionLatencyHours: number;
-    netAnalystHoursSaved: number;
+  blindSpots: string[];
+  insiderTips: {
+    meceAndPyramid: string[];
+    twoByTwoIdeas: string[];
+    qaDefenseTactics: string[];
   };
+}
+
+export interface ThreePillarForecastResult {
+  subject: string;
+  mode: ExecutionMode;
+  sources: GroundedSource[];
+  financialYears: Array<{
+    year: string;
+    conservativeRevM: number;
+    baseRevM: number;
+    aggressiveRevM: number;
+    marketingSpendM: number;
+    projectedCac: number;
+    netContributionM: number;
+  }>;
+  consumerShifts: Array<{
+    shift: string;
+    indicator: string;
+    brandImplication: string;
+  }>;
+  plcTrajectory: {
+    currentStage: string;
+    monthsToNextInflection: number;
+    nextStage: string;
+    proactivePivots: string[];
+  };
+}
+
+export type NewsCategory =
+  | 'All'
+  | 'Campaign Launches'
+  | 'M&A'
+  | 'CMO Moves'
+  | 'AI in Marketing'
+  | 'Consumer Trends';
+
+export interface MarketingNewsItem {
+  id: string;
+  headline: string;
+  category: Exclude<NewsCategory, 'All'>;
+  sourceName: string;
+  publishedAt: string;
+  url: string;
+  summary: string;
+  strategicTakeaway: string;
+}
+
+export interface AdvisorMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  mode?: ExecutionMode;
+  sources?: GroundedSource[];
+  timestamp: string;
 }

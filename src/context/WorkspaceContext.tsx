@@ -1,118 +1,185 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { INITIAL_WORKSPACE_STATE } from '../data/initialData';
 import {
   getStoredByokKey,
   resolveActiveApiKey,
   setStoredByokKey,
-} from '../services/aiEngine';
+} from '../services/groundedAi';
 import {
-  ApprovalAsset,
-  CompanyContextProfile,
+  AdvisorMessage,
+  CampaignBlueprintResult,
+  CaseDeckCritiqueResult,
+  CompanyDossier,
   ExecutionMode,
-  FiveLayerResult,
+  GroundedSource,
+  IndustrySizingResult,
+  KpiScorecardItem,
+  MarketingNewsItem,
   PageId,
-  SignalItem,
-  SimulatorInputs,
-  WorkspaceState,
+  PositioningBrand,
+  SeoGrowthResult,
+  SharePlcPricingResult,
+  SocialTrendsResult,
+  ThemeId,
+  ThreePillarForecastResult,
 } from '../types';
 
-const WORKSPACE_STORAGE_KEY = 'markeguard_workspace_v2';
+const STORAGE_KEY = 'markeguard_consulting_v4';
+
+const BLANK_KPIS: KpiScorecardItem[] = [
+  { id: 'cac', label: 'Customer Acquisition Cost', shortCode: 'CAC', unit: '$', current: 0, target: 0, tip: 'Lower CAC by focusing spend on high-intent comparison pages and referrals.' },
+  { id: 'roas', label: 'Return on Ad Spend', shortCode: 'ROAS', unit: 'x', current: 0, target: 0, tip: 'Test 3 clear benefit-first hooks per campaign and cut weak ad sets early.' },
+  { id: 'clv', label: 'Customer Lifetime Value', shortCode: 'CLV', unit: '$', current: 0, target: 0, tip: 'Boost repeat purchases with onboarding follow-ups and multi-pack bundles.' },
+  { id: 'cvr', label: 'Conversion Rate', shortCode: 'CVR', unit: '%', current: 0, target: 0, tip: 'Place customer reviews and clear pricing comparisons near the primary button.' },
+  { id: 'share', label: 'Market Share', shortCode: 'Share', unit: '%', current: 0, target: 0, tip: 'Win one high-affinity customer group first before expanding broadly.' },
+  { id: 'awareness', label: 'Brand Awareness Lift', shortCode: 'Awareness', unit: '%', current: 0, target: 0, tip: 'Combine creator demos with branded search capture.' },
+];
+
+interface StoredPortalState {
+  theme: ThemeId;
+  kpis: KpiScorecardItem[];
+  positioningGrid: {
+    industry: string;
+    brands: PositioningBrand[];
+    sources: GroundedSource[];
+  } | null;
+  companyDossier: CompanyDossier | null;
+  industrySizing: IndustrySizingResult | null;
+  sharePlcPricing: SharePlcPricingResult | null;
+  campaignBlueprint: CampaignBlueprintResult | null;
+  seoGrowth: SeoGrowthResult | null;
+  socialTrends: SocialTrendsResult | null;
+  caseDeck: CaseDeckCritiqueResult | null;
+  forecast: ThreePillarForecastResult | null;
+  newsItems: MarketingNewsItem[];
+  advisorHistory: AdvisorMessage[];
+}
+
+const DEFAULT_PORTAL_STATE: StoredPortalState = {
+  theme: 'royal',
+  kpis: BLANK_KPIS,
+  positioningGrid: null,
+  companyDossier: null,
+  industrySizing: null,
+  sharePlcPricing: null,
+  campaignBlueprint: null,
+  seoGrowth: null,
+  socialTrends: null,
+  caseDeck: null,
+  forecast: null,
+  newsItems: [],
+  advisorHistory: [
+    {
+      id: 'adv-init',
+      role: 'assistant',
+      text: 'Welcome to MarkeGuard. Search any real company, industry, or campaign challenge across our 10 consulting modules, or ask me a marketing strategy question right here.',
+      mode: 'demo',
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    },
+  ],
+};
 
 interface WorkspaceContextValue {
-  state: WorkspaceState;
+  state: StoredPortalState;
   activePage: PageId;
-  setActivePage: (page: PageId, subTab?: string) => void;
-  activeSubTab: string | null;
-  setActiveSubTab: (tab: string | null) => void;
-  selectedSignalId: string | null;
-  setSelectedSignalId: (id: string | null) => void;
+  setActivePage: (page: PageId) => void;
+  theme: ThemeId;
+  setTheme: (theme: ThemeId) => void;
   executionMode: ExecutionMode;
   apiTier: 'tier1_env' | 'tier2_byok' | 'tier3_demo';
   byokKey: string;
   updateByokKey: (key: string) => void;
   isSettingsOpen: boolean;
   setIsSettingsOpen: (open: boolean) => void;
-  isConsultantOpen: boolean;
-  setIsConsultantOpen: (open: boolean) => void;
-  updateCompanyContext: (ctx: CompanyContextProfile) => void;
-  updateSimulatorInputs: (inputs: SimulatorInputs) => void;
-  recordPipelineRun: (result: FiveLayerResult) => void;
-  updateApprovalStatus: (
-    id: string,
-    status: ApprovalAsset['status'],
-    note: string,
-    actor?: string
-  ) => void;
-  updateApprovalContent: (id: string, updated: Partial<ApprovalAsset>) => void;
-  assignSignalOwner: (signalId: string, assignee: string) => void;
-  addCustomSignal: (signal: Omit<SignalItem, 'id' | 'code' | 'detectedAt'>) => void;
-  addConsultantMessage: (msg: WorkspaceState['consultantHistory'][number]) => void;
-  switchWorkspace: (name: string) => void;
-  exportWorkspaceJson: () => void;
-  resetDemoData: () => void;
+  isAdvisorOpen: boolean;
+  setIsAdvisorOpen: (open: boolean) => void;
+  updateKpi: (id: string, patch: Partial<KpiScorecardItem>) => void;
+  setPositioningGrid: (grid: StoredPortalState['positioningGrid']) => void;
+  setCompanyDossier: (d: CompanyDossier | null) => void;
+  setIndustrySizing: (s: IndustrySizingResult | null) => void;
+  setSharePlcPricing: (p: SharePlcPricingResult | null) => void;
+  setCampaignBlueprint: (c: CampaignBlueprintResult | null) => void;
+  setSeoGrowth: (s: SeoGrowthResult | null) => void;
+  setSocialTrends: (t: SocialTrendsResult | null) => void;
+  setCaseDeck: (c: CaseDeckCritiqueResult | null) => void;
+  setForecast: (f: ThreePillarForecastResult | null) => void;
+  setNewsItems: (items: MarketingNewsItem[]) => void;
+  addAdvisorMessage: (msg: AdvisorMessage) => void;
+  exportWorkspace: () => void;
+  resetWorkspace: () => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
-function loadInitialState(): WorkspaceState {
+function loadState(): StoredPortalState {
   try {
-    const raw = localStorage.getItem(WORKSPACE_STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.companyContext && Array.isArray(parsed.signals)) {
-        return parsed as WorkspaceState;
-      }
+      return { ...DEFAULT_PORTAL_STATE, ...parsed };
     }
   } catch {
-    // Ignore parse errors
+    // Ignore
   }
-  return INITIAL_WORKSPACE_STATE;
+  return DEFAULT_PORTAL_STATE;
 }
 
 function getHashPage(): PageId {
   try {
     const hash = window.location.hash.replace('#/', '').replace('#', '').split('?')[0];
-    const valid: PageId[] = ['overview', 'command', 'engine', 'simulator', 'research', 'studio'];
-    if (valid.includes(hash as PageId)) {
-      return hash as PageId;
-    }
+    const valid: PageId[] = [
+      'command',
+      'company',
+      'sizing',
+      'pricing-plc',
+      'campaigns',
+      'seo',
+      'trends',
+      'case-deck',
+      'forecasting',
+      'news',
+    ];
+    if (valid.includes(hash as PageId)) return hash as PageId;
   } catch {
     // Ignore
   }
-  return 'overview';
+  return 'command';
 }
 
 export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<WorkspaceState>(loadInitialState);
+  const [state, setState] = useState<StoredPortalState>(loadState);
   const [activePage, setActivePageState] = useState<PageId>(getHashPage);
-  const [activeSubTab, setActiveSubTab] = useState<string | null>(null);
-  const [selectedSignalId, setSelectedSignalId] = useState<string | null>(null);
   const [byokKey, setByokKey] = useState<string>(getStoredByokKey);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isConsultantOpen, setIsConsultantOpen] = useState(false);
+  const [isAdvisorOpen, setIsAdvisorOpen] = useState(false);
 
   const { tier } = resolveActiveApiKey();
   const executionMode: ExecutionMode = tier === 'tier3_demo' ? 'demo' : 'live';
 
   useEffect(() => {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    if (state.theme === 'midnight') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [state.theme]);
+
+  useEffect(() => {
     try {
-      localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // Ignore quota errors
+      // Ignore
     }
   }, [state]);
 
   useEffect(() => {
-    const onHashChange = () => {
-      setActivePageState(getHashPage());
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    const onHash = () => setActivePageState(getHashPage());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const setActivePage = (page: PageId, subTab?: string) => {
+  const setActivePage = (page: PageId) => {
     setActivePageState(page);
-    setActiveSubTab(subTab || null);
     try {
       window.location.hash = `#/${page}`;
     } catch {
@@ -121,163 +188,57 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const setTheme = (theme: ThemeId) => setState((p) => ({ ...p, theme }));
   const updateByokKey = (key: string) => {
     setStoredByokKey(key);
     setByokKey(key.trim());
   };
 
-  const updateCompanyContext = (companyContext: CompanyContextProfile) => {
-    setState((prev) => ({ ...prev, companyContext }));
-  };
-
-  const updateSimulatorInputs = (simulatorInputs: SimulatorInputs) => {
-    setState((prev) => ({ ...prev, simulatorInputs }));
-  };
-
-  const recordPipelineRun = (result: FiveLayerResult) => {
-    const newAssetId = `apr-${Math.floor(300 + Math.random() * 699)}`;
-    const newApproval: ApprovalAsset = {
-      id: newAssetId,
-      title: `${result.competitorName} Response Packet (${result.layer5Analyst.packetId})`,
-      assetType: 'Battlecard',
-      competitorName: result.competitorName,
-      signalCode: `Run #${result.layer5Analyst.packetId}`,
-      status: 'Pending Review',
-      owner: 'Elena Vance',
-      createdAt: new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC',
-      evidenceCoveragePct: result.layer4Auditor.evidenceCoveragePct,
-      severity: result.layer2Strategist.threatScore >= 65 ? 'HIGH' : 'MED',
-      provenance: 'Inference',
-      rationale: result.layer2Strategist.recommendedPosture,
-      content: {
-        summary: result.layer3Executor.battlecard.positioningPivot,
-        trapQuestions: result.layer3Executor.battlecard.trapQuestions,
-        objectionHandlers: result.layer3Executor.battlecard.objectionHandlers,
-        searchAds: result.layer3Executor.searchAds.map((a) => ({
-          headline1: a.headline1,
-          headline2: a.headline2,
-          description: a.description,
-        })),
-        executivePost: result.layer3Executor.linkedinPost,
-      },
-      decisionHistory: [
-        {
-          timestamp: new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC',
-          actor: 'Layer 4 Auditor',
-          action: `${result.layer4Auditor.verdict} (${result.layer4Auditor.evidenceCoveragePct}% Coverage)`,
-          note: result.layer4Auditor.complianceNotes[0] || 'Routed for human approval.',
-        },
-      ],
-    };
-
-    setState((prev) => ({
-      ...prev,
-      lastPipelineRun: result,
-      approvals: [newApproval, ...prev.approvals],
-      pilotMetrics: {
-        ...prev.pilotMetrics,
-        netAnalystHoursSaved: Number(
-          (prev.pilotMetrics.netAnalystHoursSaved + result.estimatedHoursSaved).toFixed(1)
-        ),
-      },
+  const updateKpi = (id: string, patch: Partial<KpiScorecardItem>) =>
+    setState((p) => ({
+      ...p,
+      kpis: p.kpis.map((k) => (k.id === id ? { ...k, ...patch } : k)),
     }));
-  };
 
-  const updateApprovalStatus = (
-    id: string,
-    status: ApprovalAsset['status'],
-    note: string,
-    actor = 'Marketing Lead'
-  ) => {
-    const timestamp = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
-    setState((prev) => ({
-      ...prev,
-      approvals: prev.approvals.map((a) =>
-        a.id === id
-          ? {
-              ...a,
-              status,
-              decisionHistory: [
-                {
-                  timestamp,
-                  actor,
-                  action: status,
-                  note: note || `Marked as ${status}`,
-                },
-                ...a.decisionHistory,
-              ],
-            }
-          : a
-      ),
-    }));
-  };
+  const setPositioningGrid = (positioningGrid: StoredPortalState['positioningGrid']) =>
+    setState((p) => ({ ...p, positioningGrid }));
+  const setCompanyDossier = (companyDossier: CompanyDossier | null) =>
+    setState((p) => ({ ...p, companyDossier }));
+  const setIndustrySizing = (industrySizing: IndustrySizingResult | null) =>
+    setState((p) => ({ ...p, industrySizing }));
+  const setSharePlcPricing = (sharePlcPricing: SharePlcPricingResult | null) =>
+    setState((p) => ({ ...p, sharePlcPricing }));
+  const setCampaignBlueprint = (campaignBlueprint: CampaignBlueprintResult | null) =>
+    setState((p) => ({ ...p, campaignBlueprint }));
+  const setSeoGrowth = (seoGrowth: SeoGrowthResult | null) =>
+    setState((p) => ({ ...p, seoGrowth }));
+  const setSocialTrends = (socialTrends: SocialTrendsResult | null) =>
+    setState((p) => ({ ...p, socialTrends }));
+  const setCaseDeck = (caseDeck: CaseDeckCritiqueResult | null) =>
+    setState((p) => ({ ...p, caseDeck }));
+  const setForecast = (forecast: ThreePillarForecastResult | null) =>
+    setState((p) => ({ ...p, forecast }));
+  const setNewsItems = (newsItems: MarketingNewsItem[]) =>
+    setState((p) => ({ ...p, newsItems }));
+  const addAdvisorMessage = (msg: AdvisorMessage) =>
+    setState((p) => ({ ...p, advisorHistory: [...p.advisorHistory, msg] }));
 
-  const updateApprovalContent = (id: string, updated: Partial<ApprovalAsset>) => {
-    setState((prev) => ({
-      ...prev,
-      approvals: prev.approvals.map((a) => (a.id === id ? { ...a, ...updated } : a)),
-    }));
-  };
-
-  const assignSignalOwner = (signalId: string, assignee: string) => {
-    setState((prev) => ({
-      ...prev,
-      signals: prev.signals.map((s) =>
-        s.id === signalId ? { ...s, assignee, status: 'Assigned' } : s
-      ),
-    }));
-  };
-
-  const addCustomSignal = (signal: Omit<SignalItem, 'id' | 'code' | 'detectedAt'>) => {
-    const nextNum = 105 + state.signals.length;
-    const newItem: SignalItem = {
-      ...signal,
-      id: `sig-${nextNum}`,
-      code: `Signal #${nextNum}`,
-      detectedAt: new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC',
-    };
-    setState((prev) => ({
-      ...prev,
-      signals: [newItem, ...prev.signals],
-    }));
-  };
-
-  const addConsultantMessage = (msg: WorkspaceState['consultantHistory'][number]) => {
-    setState((prev) => ({
-      ...prev,
-      consultantHistory: [...prev.consultantHistory, msg],
-    }));
-  };
-
-  const switchWorkspace = (name: string) => {
-    setState((prev) => ({
-      ...prev,
-      activeWorkspaceName: name,
-      companyContext: {
-        ...prev.companyContext,
-        companyName: name,
-      },
-    }));
-  };
-
-  const exportWorkspaceJson = () => {
+  const exportWorkspace = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `markeguard-workspace-${state.activeWorkspaceName
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')}.json`;
+    a.download = `markeguard-consulting-plan.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
 
-  const resetDemoData = () => {
-    setState(INITIAL_WORKSPACE_STATE);
+  const resetWorkspace = () => {
+    setState((prev) => ({ ...DEFAULT_PORTAL_STATE, theme: prev.theme }));
     try {
-      localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(INITIAL_WORKSPACE_STATE));
+      localStorage.removeItem(STORAGE_KEY);
     } catch {
       // Ignore
     }
@@ -289,29 +250,30 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         state,
         activePage,
         setActivePage,
-        activeSubTab,
-        setActiveSubTab,
-        selectedSignalId,
-        setSelectedSignalId,
+        theme: state.theme,
+        setTheme,
         executionMode,
         apiTier: tier,
         byokKey,
         updateByokKey,
         isSettingsOpen,
         setIsSettingsOpen,
-        isConsultantOpen,
-        setIsConsultantOpen,
-        updateCompanyContext,
-        updateSimulatorInputs,
-        recordPipelineRun,
-        updateApprovalStatus,
-        updateApprovalContent,
-        assignSignalOwner,
-        addCustomSignal,
-        addConsultantMessage,
-        switchWorkspace,
-        exportWorkspaceJson,
-        resetDemoData,
+        isAdvisorOpen,
+        setIsAdvisorOpen,
+        updateKpi,
+        setPositioningGrid,
+        setCompanyDossier,
+        setIndustrySizing,
+        setSharePlcPricing,
+        setCampaignBlueprint,
+        setSeoGrowth,
+        setSocialTrends,
+        setCaseDeck,
+        setForecast,
+        setNewsItems,
+        addAdvisorMessage,
+        exportWorkspace,
+        resetWorkspace,
       }}
     >
       {children}
@@ -321,8 +283,6 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
 export function useWorkspace(): WorkspaceContextValue {
   const ctx = useContext(WorkspaceContext);
-  if (!ctx) {
-    throw new Error('useWorkspace must be used within WorkspaceProvider');
-  }
+  if (!ctx) throw new Error('useWorkspace must be used inside WorkspaceProvider');
   return ctx;
 }

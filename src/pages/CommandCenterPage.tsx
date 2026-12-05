@@ -1,12 +1,19 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
-  CheckCircle2,
-  ExternalLink,
-  Plus,
+  ArrowRight,
+  BarChart3,
+  Briefcase,
+  Building2,
+  Compass,
+  Edit3,
+  Globe,
+  LineChart,
+  Loader2,
+  Megaphone,
+  Newspaper,
+  PieChart,
   Search,
-  SlidersHorizontal,
-  UserCheck,
-  X,
+  TrendingUp,
 } from 'lucide-react';
 import {
   CartesianGrid,
@@ -19,813 +26,485 @@ import {
   YAxis,
   ZAxis,
 } from 'recharts';
-import {
-  EvidenceCoveragePill,
-  ProvenanceBadge,
-  SeverityPill,
-} from '../components/EpistemicBadges';
-import { PageHeader } from '../components/PageHeader';
+import { SourcesBar } from '../components/SourcesBar';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { SeverityLevel, SignalItem } from '../types';
+import { generatePositioningGrid } from '../services/groundedAi';
+import { PageId, PositioningBrand } from '../types';
+
+const QUICK_LAUNCH_TOOLS: Array<{
+  id: PageId;
+  title: string;
+  desc: string;
+  icon: React.FC<{ className?: string }>;
+  accent: string;
+}> = [
+  { id: 'company', title: 'Company 360° Deep-Dive', desc: 'SWOT, PESTLE, Porter’s, STP, 7Ps & Ansoff for any brand', icon: Building2, accent: 'var(--mg-primary)' },
+  { id: 'sizing', title: 'Industry & Market Sizing', desc: 'CAGR trends + Top-Down & Bottom-Up SOM', icon: BarChart3, accent: 'var(--mg-secondary)' },
+  { id: 'pricing-plc', title: 'Share, PLC & Pricing', desc: 'Market share chart, lifecycle curve & elasticity', icon: PieChart, accent: 'var(--mg-accent)' },
+  { id: 'campaigns', title: 'Campaign Consultation', desc: 'Big idea, channel mix, ad copy & case studies', icon: Megaphone, accent: 'var(--mg-warning)' },
+  { id: 'seo', title: 'SEO & Content Growth', desc: 'Keyword clusters, audit checklist & content gaps', icon: Search, accent: 'var(--mg-primary)' },
+  { id: 'trends', title: 'Social Trend Catcher', desc: 'Viral hooks, Reels/Shorts & brand playbooks', icon: TrendingUp, accent: 'var(--mg-accent)' },
+  { id: 'case-deck', title: 'Case Deck Analyzer', desc: 'MBA slide blueprint, judge scorecard & MECE tips', icon: Briefcase, accent: 'var(--mg-secondary)' },
+  { id: 'forecasting', title: '3-Pillar Forecasting', desc: '3-year financial, consumer shift & PLC trajectory', icon: LineChart, accent: 'var(--mg-primary)' },
+  { id: 'news', title: 'Live Marketing News', desc: 'Campaign launches, M&A, CMO moves & takeaways', icon: Newspaper, accent: 'var(--mg-warning)' },
+];
 
 export const CommandCenterPage: React.FC = () => {
   const {
     state,
     setActivePage,
-    selectedSignalId,
-    setSelectedSignalId,
-    assignSignalOwner,
-    addCustomSignal,
-    updateSimulatorInputs,
+    updateKpi,
+    setPositioningGrid,
+    executionMode,
   } = useWorkspace();
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [severityFilter, setSeverityFilter] = useState<'ALL' | SeverityLevel>('ALL');
-  const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [industryQuery, setIndustryQuery] = useState('');
+  const [gridLoading, setGridLoading] = useState(false);
+  const [yMetric, setYMetric] = useState<'innovationScore' | 'reachScore' | 'loyaltyScore'>('innovationScore');
+  const [selectedBrand, setSelectedBrand] = useState<PositioningBrand | null>(null);
+  const [editingKpis, setEditingKpis] = useState(false);
 
-  const [newSignalForm, setNewSignalForm] = useState({
-    competitorName: 'VeloceCloud',
-    title: '',
-    category: 'Pricing' as SignalItem['category'],
-    severity: 'HIGH' as SeverityLevel,
-    sourceUrl: 'https://competitor.example.com/pricing',
-    beforeText: '',
-    afterText: '',
-  });
-
-  const filteredSignals = useMemo(() => {
-    return state.signals.filter((s) => {
-      if (severityFilter !== 'ALL' && s.severity !== severityFilter) return false;
-      if (categoryFilter !== 'ALL' && s.category !== categoryFilter) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        return (
-          s.title.toLowerCase().includes(q) ||
-          s.competitorName.toLowerCase().includes(q) ||
-          s.code.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [state.signals, severityFilter, categoryFilter, searchQuery]);
-
-  const activeSignal = useMemo(
-    () => state.signals.find((s) => s.id === selectedSignalId) || null,
-    [state.signals, selectedSignalId]
-  );
-
-  const scatterData = useMemo(
-    () =>
-      state.competitors.map((c) => ({
-        name: c.name,
-        priceTier: c.priceTierScore,
-        featureDepth: c.featureDepthScore,
-        entryPrice: c.entryPrice,
-        isSelf: c.id === 'comp-acme',
-        size: c.id === 'comp-acme' ? 240 : 160,
-      })),
-    [state.competitors]
-  );
-
-  const handleSimulateSignal = (sig: SignalItem) => {
-    updateSimulatorInputs({
-      ...state.simulatorInputs,
-      competitorPriceChangePct: sig.category === 'Pricing' ? 22 : 12,
-    });
-    setSelectedSignalId(null);
-    setActivePage('simulator');
-  };
-
-  const handleRunInEngine = (sig: SignalItem) => {
-    try {
-      sessionStorage.setItem(
-        'markeguard_prefill_engine',
-        JSON.stringify({
-          competitorName: sig.competitorName,
-          beforeText: sig.beforeText,
-          afterText: sig.afterText,
-        })
-      );
-    } catch {
-      // Ignore
-    }
-    setSelectedSignalId(null);
-    setActivePage('engine');
-  };
-
-  const handleCreateSignal = (e: React.FormEvent) => {
+  const handleMapIndustry = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newSignalForm.title.trim()) return;
-    addCustomSignal({
-      competitorId: 'comp-custom',
-      competitorName: newSignalForm.competitorName,
-      title: newSignalForm.title.trim(),
-      category: newSignalForm.category,
-      severity: newSignalForm.severity,
-      evidenceCoverage: 88,
-      sourceFreshness: 'Just now',
-      sourceUrl: newSignalForm.sourceUrl,
-      status: 'Pending Decision',
-      assignee: 'Elena Vance (PMM Lead)',
-      beforeText: newSignalForm.beforeText || 'Prior baseline pricing and terms.',
-      afterText: newSignalForm.afterText || 'Updated pricing and packaging announcement.',
-      summary: newSignalForm.title.trim(),
-      rationale: 'User-logged market signal pending strategic review in 5-Layer Engine.',
-      assumptions: ['Requires verification of regional contract applicability.'],
-      counterarguments: ['Competitor may restrict change to new logos only.'],
-      provenance: 'User Input',
+    if (!industryQuery.trim() || gridLoading) return;
+    setGridLoading(true);
+    const res = await generatePositioningGrid(industryQuery);
+    setPositioningGrid({
+      industry: res.industry,
+      brands: res.brands,
+      sources: res.sources,
     });
-    setNewSignalForm({
-      competitorName: 'VeloceCloud',
-      title: '',
-      category: 'Pricing',
-      severity: 'HIGH',
-      sourceUrl: 'https://competitor.example.com/pricing',
-      beforeText: '',
-      afterText: '',
-    });
-    setShowAddModal(false);
+    setSelectedBrand(res.brands[0] || null);
+    setGridLoading(false);
   };
 
-  const breadcrumbs = activeSignal
-    ? [{ label: 'Command Center', page: 'command' as const }, { label: activeSignal.code }]
-    : [{ label: 'Command Center' }];
+  const formatKpiVal = (val: number, unit: '$' | 'x' | '%') => {
+    if (!val) return '—';
+    if (unit === '$') return `$${val.toLocaleString('en-US')}`;
+    if (unit === 'x') return `${val.toFixed(1)}x`;
+    return `${val.toFixed(1)}%`;
+  };
+
+  const gridBrands = state.positioningGrid?.brands || [];
+  const plotPoints = gridBrands.map((b) => ({
+    ...b,
+    yVal: b[yMetric],
+    bubbleSize: Math.max(140, b.estMarketSharePct * 14),
+  }));
+
+  const yLabel =
+    yMetric === 'innovationScore'
+      ? 'Traditional → Disruptive'
+      : yMetric === 'reachScore'
+        ? 'Niche → Mass Reach'
+        : 'Transactional → Cult Loyalty';
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        breadcrumbs={breadcrumbs}
-        title="Command Center"
-        subtitle="Deduplicated competitor changes, evidence diffs, perceptual positioning, and approved source health."
-        rightSlot={
-          <>
-            <button
-              type="button"
-              onClick={() => setShowAddModal(true)}
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-medium text-slate-800 bg-white border border-slate-300 rounded-md hover:bg-slate-50 whitespace-nowrap shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Log Custom Signal</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActivePage('engine')}
-              className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold text-white bg-slate-900 rounded-md hover:bg-slate-800 whitespace-nowrap shrink-0"
-            >
-              <span>Run 5-Layer Analyzer</span>
-            </button>
-          </>
-        }
-      />
-
-      {/* Top KPI Summary Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-500">
-              Active Competitors Monitored
-            </span>
-            <ProvenanceBadge tag="Observed Fact" />
-          </div>
-          <div className="font-mono text-2xl font-bold text-slate-900 tabular-nums">
-            {state.competitors.length - 1}
-          </div>
-          <div className="text-xs text-slate-500">
-            VeloceCloud · StrataOps · KinetixIQ
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-500">
-              Verified Material Shifts (30d)
-            </span>
-            <ProvenanceBadge tag="Observed Fact" />
-          </div>
-          <div className="font-mono text-2xl font-bold text-slate-900 tabular-nums">
-            {state.signals.length}
-          </div>
-          <div className="text-xs text-slate-500">
-            {state.signals.filter((s) => s.severity === 'HIGH').length} High severity ·{' '}
-            {state.signals.filter((s) => s.severity === 'MED').length} Med severity
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-500">
-              Avg. Signal-to-Decision Time
-            </span>
-            <ProvenanceBadge tag="Derived Estimate" />
-          </div>
-          <div className="font-mono text-2xl font-bold text-slate-900 tabular-nums">
-            {state.pilotMetrics.avgDecisionLatencyHours} hrs
-          </div>
-          <div className="text-xs text-slate-500">Down from 4.5 days manual benchmark</div>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-500">Net Analyst Hours Saved</span>
-            <ProvenanceBadge tag="Derived Estimate" />
-          </div>
-          <div className="font-mono text-2xl font-bold text-emerald-700 tabular-nums">
-            {state.pilotMetrics.netAnalystHoursSaved} hrs
-          </div>
-          <div className="text-xs text-slate-500">Across scout, battlecard &amp; ad workflows</div>
-        </div>
-      </div>
-
-      {/* 2-Column Web Grid: Left 65% Inbox, Right 35% Positioning Map & Source Health */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        {/* Left Column (65% -> 8/12) */}
-        <div className="xl:col-span-8 bg-white border border-slate-200 rounded-lg overflow-hidden">
-          <div className="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="font-display text-base font-bold text-slate-900">
-                Critical Signals Inbox
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Click any signal row to inspect side-by-side Before vs. After text evidence.
-              </p>
+    <div className="space-y-8">
+      {/* Dashing Gradient Hero Banner */}
+      <section
+        style={{
+          background: 'linear-gradient(135deg, var(--mg-hero-from), var(--mg-hero-via), var(--mg-hero-to))',
+        }}
+        className="rounded-2xl text-white p-7 sm:p-10 shadow-md"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-8 space-y-4">
+            <div className="inline-flex items-center gap-2 text-xs font-medium text-white/85">
+              <span>Where Marketing Data Meets Winning Decisions</span>
+              <span aria-hidden="true">·</span>
+              <span>{executionMode === 'live' ? 'Live Google Search Grounding Active' : 'Offline Consulting Demo Mode'}</span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter signals..."
-                  className="h-8 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-900"
-                />
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight leading-[1.14] text-balance">
+              Your All-in-One Marketing Intelligence &amp; Consulting Studio
+            </h1>
+
+            <p className="text-sm sm:text-base text-white/85 leading-relaxed max-w-2xl">
+              Research any real company, map 8–12 competitors on an interactive positioning grid,
+              diagnose product lifecycle &amp; pricing elasticity, craft 360° ad campaigns, or prep
+              a winning MBA case deck.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setActivePage('company')}
+                className="inline-flex items-center gap-2 h-11 px-5 text-sm font-semibold bg-white text-slate-900 rounded-lg hover:bg-white/90 transition-colors whitespace-nowrap"
+              >
+                <Search className="w-4 h-4" />
+                <span>Search Any Company</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePage('case-deck')}
+                className="inline-flex items-center gap-2 h-11 px-5 text-sm font-semibold text-white bg-white/15 border border-white/25 rounded-lg hover:bg-white/25 transition-colors whitespace-nowrap"
+              >
+                <Briefcase className="w-4 h-4" />
+                <span>Case Deck Analyzer</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-4 bg-black/20 border border-white/20 rounded-xl p-5 space-y-3">
+            <div className="text-xs font-semibold text-white/90">Consulting Suite Coverage</div>
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="p-3 rounded-lg bg-white/10">
+                <div className="font-mono text-xl font-bold">10</div>
+                <div className="text-white/80 text-[11px]">Consulting Modules</div>
+              </div>
+              <div className="p-3 rounded-lg bg-white/10">
+                <div className="font-mono text-xl font-bold">4</div>
+                <div className="text-white/80 text-[11px]">Live Color Themes</div>
+              </div>
+              <div className="p-3 rounded-lg bg-white/10">
+                <div className="font-mono text-xl font-bold">6</div>
+                <div className="text-white/80 text-[11px]">Strategy Frameworks</div>
+              </div>
+              <div className="p-3 rounded-lg bg-white/10">
+                <div className="font-mono text-xl font-bold">100%</div>
+                <div className="text-white/80 text-[11px]">Browser-Native</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Live KPI Summary Scorecards */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-display text-lg font-bold">Marketing KPI Scorecards</h2>
+            <p className="text-xs" style={{ color: 'var(--mg-text-muted)' }}>
+              Enter your current numbers and target benchmarks to track marketing efficiency
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditingKpis((v) => !v)}
+            className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold mg-card rounded-md hover:opacity-85"
+          >
+            <Edit3 className="w-3.5 h-3.5" style={{ color: 'var(--mg-primary)' }} />
+            <span>{editingKpis ? 'Done Editing' : 'Set / Edit KPIs'}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
+          {state.kpis.map((kpi, idx) => {
+            const accents = [
+              'var(--mg-primary)',
+              'var(--mg-secondary)',
+              'var(--mg-accent)',
+              'var(--mg-warning)',
+              'var(--mg-primary)',
+              'var(--mg-secondary)',
+            ];
+            return (
+              <div
+                key={kpi.id}
+                className="mg-card rounded-xl p-4 border-t-4 space-y-2"
+                style={{ borderTopColor: accents[idx % accents.length] }}
+              >
+                <div className="text-[11px] font-semibold" style={{ color: 'var(--mg-text-muted)' }}>
+                  {kpi.label}
+                </div>
+                {!editingKpis ? (
+                  <>
+                    <div className="font-mono text-2xl font-bold tabular-nums">
+                      {formatKpiVal(kpi.current, kpi.unit)}
+                    </div>
+                    <div className="text-[11px]" style={{ color: 'var(--mg-text-muted)' }}>
+                      Target: {formatKpiVal(kpi.target, kpi.unit)}
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-1.5 text-[11px]">
+                    <div className="flex items-center justify-between gap-1">
+                      <span>Now:</span>
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={kpi.current || ''}
+                        placeholder="0"
+                        onChange={(e) =>
+                          updateKpi(kpi.id, { current: Number(e.target.value) || 0 })
+                        }
+                        className="w-20 h-7 px-2 text-right font-mono mg-input rounded"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-1">
+                      <span>Goal:</span>
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={kpi.target || ''}
+                        placeholder="0"
+                        onChange={(e) =>
+                          updateKpi(kpi.id, { target: Number(e.target.value) || 0 })
+                        }
+                        className="w-20 h-7 px-2 text-right font-mono mg-input rounded"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Large Interactive Multi-Company Brand Positioning Grid */}
+      <section
+        className="mg-card rounded-2xl p-6 border-t-4 space-y-5"
+        style={{ borderTopColor: 'var(--mg-primary)' }}
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b pb-4" style={{ borderColor: 'var(--mg-border)' }}>
+          <div>
+            <h2 className="font-display text-lg font-bold">
+              Multi-Company Brand Positioning Grid (8–12 Real Brands)
+            </h2>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--mg-text-muted)' }}>
+              Enter any industry below to map real competing brands and click any bubble for quick
+              insights
+            </p>
+          </div>
+
+          <form onSubmit={handleMapIndustry} className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={industryQuery}
+              onChange={(e) => setIndustryQuery(e.target.value)}
+              placeholder="e.g., Global Sportswear, Indian Food Delivery, B2B SaaS..."
+              className="w-72 sm:w-80 h-10 px-3 text-xs mg-input rounded-lg focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={!industryQuery.trim() || gridLoading}
+              style={{ backgroundColor: 'var(--mg-primary)' }}
+              className="inline-flex items-center gap-1.5 h-10 px-4 text-xs font-semibold text-white rounded-lg hover:opacity-95 disabled:opacity-50"
+            >
+              {gridLoading ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Mapping...</span>
+                </>
+              ) : (
+                <>
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>Map Real Brands</span>
+                </>
+              )}
+            </button>
+          </form>
+        </div>
+
+        {!state.positioningGrid ? (
+          <div
+            className="h-72 rounded-xl border border-dashed flex flex-col items-center justify-center p-6 text-center space-y-3"
+            style={{ borderColor: 'var(--mg-border)' }}
+          >
+            <Compass className="w-9 h-9" style={{ color: 'var(--mg-primary)' }} />
+            <div className="font-display text-base font-bold">
+              Search an Industry to Plot 8–12 Real-Life Competitors
+            </div>
+            <p className="text-xs max-w-md" style={{ color: 'var(--mg-text-muted)' }}>
+              Type any market above—such as Sportswear, Electric Vehicles, Indian Quick Commerce, or
+              Cloud Productivity—and click <strong>Map Real Brands</strong>.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <SourcesBar
+              mode={executionMode}
+              sources={state.positioningGrid.sources}
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs font-semibold">
+                Mapped Industry:{' '}
+                <span style={{ color: 'var(--mg-primary)' }}>{state.positioningGrid.industry}</span>
               </div>
 
-              <select
-                aria-label="Filter by category"
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="h-8 px-2.5 text-xs bg-slate-50 border border-slate-200 rounded-md"
-              >
-                <option value="ALL">All Categories</option>
-                <option value="Pricing">Pricing</option>
-                <option value="Packaging">Packaging</option>
-                <option value="Product">Product</option>
-                <option value="Compliance">Compliance</option>
-                <option value="Channel">Channel</option>
-              </select>
-
-              <div className="flex items-center gap-1 p-0.5 bg-slate-100 rounded-md">
-                {(['ALL', 'HIGH', 'MED', 'LOW'] as const).map((lvl) => (
+              <div className="flex items-center gap-1 p-1 mg-surface-alt rounded-lg">
+                {(
+                  [
+                    { id: 'innovationScore', label: 'Innovation' },
+                    { id: 'reachScore', label: 'Market Reach' },
+                    { id: 'loyaltyScore', label: 'Brand Loyalty' },
+                  ] as const
+                ).map((ax) => (
                   <button
-                    key={lvl}
+                    key={ax.id}
                     type="button"
-                    onClick={() => setSeverityFilter(lvl)}
-                    className={`px-2 py-1 text-[11px] font-mono font-medium rounded transition-colors ${
-                      severityFilter === lvl
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                    onClick={() => setYMetric(ax.id)}
+                    className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                      yMetric === ax.id ? 'mg-card shadow-xs font-semibold' : ''
                     }`}
                   >
-                    {lvl}
+                    Price vs. {ax.label}
                   </button>
                 ))}
               </div>
             </div>
-          </div>
 
-          {/* Signals Table */}
-          {filteredSignals.length === 0 ? (
-            <div className="p-10 text-center space-y-2">
-              <p className="text-sm font-medium text-slate-700">
-                No signals match your active filters.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSeverityFilter('ALL');
-                  setCategoryFilter('ALL');
-                }}
-                className="text-xs font-semibold text-slate-900 underline"
-              >
-                Reset Inbox Filters
-              </button>
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-200">
-              {filteredSignals.map((sig) => (
-                <div
-                  key={sig.id}
-                  onClick={() => setSelectedSignalId(sig.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedSignalId(sig.id);
-                    }
-                  }}
-                  className="p-4 sm:p-5 hover:bg-slate-50 transition-colors cursor-pointer space-y-3"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                        <span className="font-mono font-semibold text-slate-900">{sig.code}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-medium text-slate-700">{sig.competitorName}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{sig.category}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums">{sig.sourceFreshness}</span>
-                      </div>
-                      <h3 className="font-display text-sm font-bold text-slate-900">
-                        {sig.title}
-                      </h3>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                      <SeverityPill level={sig.severity} />
-                      <EvidenceCoveragePill pct={sig.evidenceCoverage} />
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-slate-600 leading-relaxed">{sig.summary}</p>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <ProvenanceBadge tag={sig.provenance} />
-                      <span aria-hidden="true">·</span>
-                      <span>Owner: {sig.assignee}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-medium text-slate-700">Status: {sig.status}</span>
-                    </div>
-
-                    <div
-                      className="flex items-center gap-3 text-xs font-semibold"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setSelectedSignalId(sig.id)}
-                        className="text-slate-900 hover:underline whitespace-nowrap"
-                      >
-                        Inspect Evidence
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleSimulateSignal(sig)}
-                        className="text-slate-700 hover:text-slate-900 hover:underline whitespace-nowrap"
-                      >
-                        Simulate Response
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => assignSignalOwner(sig.id, 'VP Product Marketing')}
-                        className="text-slate-600 hover:text-slate-900 hover:underline whitespace-nowrap"
-                      >
-                        Assign
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Right Column (35% -> 4/12) */}
-        <div className="xl:col-span-4 space-y-6">
-          {/* Perceptual Positioning Map */}
-          <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="font-display text-base font-bold text-slate-900">
-                  Perceptual Positioning Map
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Price Tier (X) vs. Feature Depth (Y)
-                </p>
-              </div>
-              <ProvenanceBadge tag="Derived Estimate" />
-            </div>
-
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <ScatterChart margin={{ top: 14, right: 16, bottom: 16, left: -12 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis
-                    type="number"
-                    dataKey="priceTier"
-                    name="Price Tier"
-                    domain={[20, 100]}
-                    tick={{ fontSize: 11, fill: '#64748B' }}
-                    label={{
-                      value: 'Price Tier Index →',
-                      position: 'insideBottom',
-                      offset: -8,
-                      fontSize: 11,
-                      fill: '#475569',
-                    }}
-                  />
-                  <YAxis
-                    type="number"
-                    dataKey="featureDepth"
-                    name="Feature Depth"
-                    domain={[30, 100]}
-                    tick={{ fontSize: 11, fill: '#64748B' }}
-                    label={{
-                      value: 'Feature Depth ↑',
-                      angle: -90,
-                      position: 'insideLeft',
-                      offset: 20,
-                      fontSize: 11,
-                      fill: '#475569',
-                    }}
-                  />
-                  <ZAxis type="number" dataKey="size" range={[120, 260]} />
-                  <ReferenceLine x={60} stroke="#CBD5E1" strokeDasharray="4 4" />
-                  <ReferenceLine y={65} stroke="#CBD5E1" strokeDasharray="4 4" />
-                  <Tooltip
-                    cursor={{ strokeDasharray: '3 3' }}
-                    content={({ active, payload }) => {
-                      if (!active || !payload || !payload.length) return null;
-                      const d = payload[0].payload;
-                      return (
-                        <div className="bg-white border border-slate-200 rounded-md p-2.5 shadow-sm text-xs space-y-1">
-                          <div className="font-bold text-slate-900">{d.name}</div>
-                          <div className="font-mono text-slate-600 tabular-nums">
-                            Price Index: {d.priceTier} · Depth: {d.featureDepth}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div className="lg:col-span-8 h-80 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ScatterChart margin={{ top: 18, right: 24, bottom: 24, left: 10 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--mg-border)" />
+                    <XAxis
+                      type="number"
+                      dataKey="priceScore"
+                      domain={[0, 100]}
+                      tick={{ fontSize: 11, fill: 'var(--mg-text-muted)' }}
+                      label={{
+                        value: 'Budget (0) ← Price Tier → Premium (100)',
+                        position: 'insideBottom',
+                        offset: -12,
+                        fontSize: 11,
+                        fill: 'var(--mg-text-muted)',
+                      }}
+                    />
+                    <YAxis
+                      type="number"
+                      dataKey="yVal"
+                      domain={[0, 100]}
+                      tick={{ fontSize: 11, fill: 'var(--mg-text-muted)' }}
+                      label={{
+                        value: yLabel,
+                        angle: -90,
+                        position: 'insideLeft',
+                        offset: 12,
+                        fontSize: 11,
+                        fill: 'var(--mg-text-muted)',
+                      }}
+                    />
+                    <ZAxis type="number" dataKey="bubbleSize" range={[150, 420]} />
+                    <ReferenceLine x={50} stroke="var(--mg-border)" strokeDasharray="4 4" />
+                    <ReferenceLine y={50} stroke="var(--mg-border)" strokeDasharray="4 4" />
+                    <Tooltip
+                      content={({ active, payload }) => {
+                        if (!active || !payload || !payload.length) return null;
+                        const b = payload[0].payload as PositioningBrand & { yVal: number };
+                        return (
+                          <div className="mg-card rounded-lg p-3 shadow-lg text-xs space-y-1 max-w-xs">
+                            <div className="font-bold">{b.name}</div>
+                            <div style={{ color: 'var(--mg-text-muted)' }}>
+                              {b.segment} · {b.priceTier}
+                            </div>
+                            <div className="font-mono text-[11px]">
+                              Est. Share: {b.estMarketSharePct}% · Price: {b.priceScore}
+                            </div>
                           </div>
-                          <div className="text-slate-500">{d.entryPrice}</div>
-                        </div>
-                      );
-                    }}
-                  />
-                  <Scatter
-                    name="Competitors"
-                    data={scatterData.filter((d) => !d.isSelf)}
-                    fill="#64748B"
-                  />
-                  <Scatter
-                    name="Your Brand"
-                    data={scatterData.filter((d) => d.isSelf)}
-                    fill="#10B981"
-                  />
-                </ScatterChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="border-t border-slate-200 pt-3 space-y-1.5 text-xs">
-              {state.competitors.map((c) => (
-                <div key={c.id} className="flex items-center justify-between">
-                  <span
-                    className={
-                      c.id === 'comp-acme'
-                        ? 'font-semibold text-emerald-800'
-                        : 'text-slate-700'
-                    }
-                  >
-                    {c.name}
-                  </span>
-                  <span className="font-mono text-[11px] text-slate-500 tabular-nums">
-                    {c.entryPrice}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Approved Source Registry Health Table */}
-          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-              <div>
-                <h2 className="font-display text-sm font-bold text-slate-900">
-                  Approved Source Registry
-                </h2>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Whitelisted endpoints &amp; crawl precision
-                </p>
+                        );
+                      }}
+                    />
+                    <Scatter
+                      name="Brands"
+                      data={plotPoints}
+                      fill="var(--mg-primary)"
+                      onClick={(node) => {
+                        if (node && (node as unknown as PositioningBrand).name) {
+                          setSelectedBrand(node as unknown as PositioningBrand);
+                        }
+                      }}
+                    />
+                  </ScatterChart>
+                </ResponsiveContainer>
               </div>
-              <ProvenanceBadge tag="Observed Fact" />
-            </div>
 
-            <div className="divide-y divide-slate-200">
-              {state.sources.map((src) => (
-                <div key={src.id} className="px-4 py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-slate-900 truncate">
-                      {src.name}
-                    </div>
-                    <div className="text-[11px] text-slate-500 truncate">
-                      {src.cadence} · Checked {src.lastVerified}
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div
-                      className={`font-mono text-[11px] font-semibold ${
-                        src.status === 'Verified' ? 'text-emerald-700' : 'text-amber-700'
+              {/* Clickable Brand Bubbles / Spotlight Card */}
+              <div className="lg:col-span-4 space-y-3">
+                <div className="text-xs font-semibold" style={{ color: 'var(--mg-text-muted)' }}>
+                  Click a brand to inspect stats:
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {gridBrands.map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => setSelectedBrand(b)}
+                      className={`px-2.5 py-1 rounded-full text-xs border transition-colors ${
+                        selectedBrand?.id === b.id
+                          ? 'text-white border-transparent font-semibold'
+                          : 'mg-card hover:opacity-85'
                       }`}
+                      style={
+                        selectedBrand?.id === b.id
+                          ? { backgroundColor: 'var(--mg-primary)' }
+                          : undefined
+                      }
                     >
-                      {src.status}
-                    </div>
-                    <div className="font-mono text-[11px] text-slate-500 tabular-nums">
-                      {src.precisionRate}% prec.
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Wide Evidence & Explainability Drawer */}
-      {activeSignal && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-slate-900/45"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="evidence-drawer-title"
-        >
-          <div className="w-full max-w-3xl bg-white h-full border-l border-slate-200 flex flex-col shadow-2xl overflow-hidden">
-            {/* Drawer Header */}
-            <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4 bg-white">
-              <div className="space-y-1">
-                <div className="text-xs font-mono text-slate-500">
-                  MarkeGuard / Command Center / {activeSignal.code}
-                </div>
-                <h2
-                  id="evidence-drawer-title"
-                  className="font-display text-lg font-bold text-slate-900"
-                >
-                  {activeSignal.title}
-                </h2>
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <SeverityPill level={activeSignal.severity} />
-                  <EvidenceCoveragePill pct={activeSignal.evidenceCoverage} />
-                  <ProvenanceBadge tag={activeSignal.provenance} />
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedSignalId(null)}
-                aria-label="Close evidence drawer"
-                className="p-2 rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Drawer Body */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
-              {/* Source Metadata */}
-              <div className="p-4 rounded-md bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div className="space-y-0.5">
-                  <div className="font-semibold text-slate-900">
-                    Verified Source: {activeSignal.competitorName} ({activeSignal.category})
-                  </div>
-                  <div className="font-mono text-slate-500 flex items-center gap-1.5">
-                    <span>{activeSignal.sourceUrl}</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </div>
-                </div>
-                <div className="font-mono text-slate-600 tabular-nums">
-                  Detected {activeSignal.detectedAt}
-                </div>
-              </div>
-
-              {/* Side-by-Side Before vs. After Diff */}
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-sm font-bold text-slate-900">
-                    Side-by-Side Text Evidence Diff
-                  </h3>
-                  <ProvenanceBadge tag="Observed Fact" />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="border border-slate-200 rounded-md overflow-hidden">
-                    <div className="px-3 py-2 bg-slate-100 border-b border-slate-200 text-xs font-mono font-semibold text-slate-700">
-                      Before (Baseline Snapshot)
-                    </div>
-                    <div className="p-3 bg-white font-mono text-xs leading-relaxed space-y-1.5">
-                      {activeSignal.beforeText.split('\n').map((line, i) => (
-                        <div
-                          key={i}
-                          className="px-2 py-1 rounded bg-red-50/70 text-red-950 border border-red-100"
-                        >
-                          - {line}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="border border-slate-200 rounded-md overflow-hidden">
-                    <div className="px-3 py-2 bg-slate-100 border-b border-slate-200 text-xs font-mono font-semibold text-slate-700">
-                      After (Captured Update)
-                    </div>
-                    <div className="p-3 bg-white font-mono text-xs leading-relaxed space-y-1.5">
-                      {activeSignal.afterText.split('\n').map((line, i) => (
-                        <div
-                          key={i}
-                          className="px-2 py-1 rounded bg-emerald-50/80 text-emerald-950 border border-emerald-100"
-                        >
-                          + {line}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Rationale, Assumptions, Counterarguments */}
-              <div className="space-y-4">
-                <div className="p-4 border border-slate-200 rounded-md space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-display text-sm font-bold text-slate-900">
-                      Strategic Rationale
-                    </h4>
-                    <ProvenanceBadge tag="Inference" />
-                  </div>
-                  <p className="text-xs text-slate-700 leading-relaxed">{activeSignal.rationale}</p>
+                      {b.name}
+                    </button>
+                  ))}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-4 border border-slate-200 rounded-md space-y-2">
+                {selectedBrand && (
+                  <div className="mg-surface-alt rounded-xl p-4 space-y-2.5 text-xs">
                     <div className="flex items-center justify-between">
-                      <h4 className="font-display text-xs font-bold text-slate-900">
-                        Key Assumptions
-                      </h4>
-                      <ProvenanceBadge tag="AI Assumption" />
+                      <span className="font-display text-base font-bold">{selectedBrand.name}</span>
+                      <span
+                        className="font-mono font-bold px-2 py-0.5 rounded text-white"
+                        style={{ backgroundColor: 'var(--mg-secondary)' }}
+                      >
+                        {selectedBrand.estMarketSharePct}% Share
+                      </span>
                     </div>
-                    <ul className="space-y-1.5 text-xs text-slate-600 list-disc pl-4">
-                      {activeSignal.assumptions.map((a, idx) => (
-                        <li key={idx}>{a}</li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="p-4 border border-slate-200 rounded-md space-y-2">
-                    <div className="flex items-center justify-between">
-                      <h4 className="font-display text-xs font-bold text-slate-900">
-                        Counterarguments &amp; Blind Spots
-                      </h4>
-                      <ProvenanceBadge tag="Inference" />
+                    <div style={{ color: 'var(--mg-text-muted)' }}>
+                      {selectedBrand.segment} · {selectedBrand.priceTier}
                     </div>
-                    <ul className="space-y-1.5 text-xs text-slate-600 list-disc pl-4">
-                      {activeSignal.counterarguments.map((c, idx) => (
-                        <li key={idx}>{c}</li>
-                      ))}
-                    </ul>
+                    <p className="leading-relaxed">{selectedBrand.highlightNote}</p>
+                    <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px] tabular-nums">
+                      <div>Price: {selectedBrand.priceScore}/100</div>
+                      <div>Innovation: {selectedBrand.innovationScore}/100</div>
+                      <div>Reach: {selectedBrand.reachScore}/100</div>
+                      <div>Loyalty: {selectedBrand.loyaltyScore}/100</div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Drawer Footer Actions */}
-            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => assignSignalOwner(activeSignal.id, 'Elena Vance (Confirmed)')}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-100"
-              >
-                <UserCheck className="w-3.5 h-3.5" />
-                <span>Assign to PMM Lead</span>
-              </button>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => handleSimulateSignal(activeSignal)}
-                  className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-md hover:bg-slate-100"
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  <span>Simulate Margin Response</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleRunInEngine(activeSignal)}
-                  className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold text-white bg-slate-900 rounded-md hover:bg-slate-800"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Analyze in 5-Layer Engine</span>
-                </button>
+                )}
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </section>
 
-      {/* Log Custom Signal Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-lg bg-white border border-slate-200 rounded-lg shadow-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-display text-sm font-bold text-slate-900">
-                Log Observed Competitor Signal
-              </h3>
+      {/* Quick-Launch Cards to All Consulting Tools */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="font-display text-lg font-bold">Quick-Launch Consulting Suites</h2>
+          <p className="text-xs" style={{ color: 'var(--mg-text-muted)' }}>
+            Jump directly into any of MarkeGuard’s specialized strategy, growth, or forecasting
+            modules
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {QUICK_LAUNCH_TOOLS.map((tool) => {
+            const Icon = tool.icon;
+            return (
               <button
+                key={tool.id}
                 type="button"
-                onClick={() => setShowAddModal(false)}
-                className="p-1 rounded hover:bg-slate-100"
+                onClick={() => setActivePage(tool.id)}
+                className="text-left mg-card rounded-xl p-5 border-t-4 hover:shadow-md transition-shadow flex items-start justify-between gap-3"
+                style={{ borderTopColor: tool.accent }}
               >
-                <X className="w-4 h-4" />
+                <div className="space-y-1">
+                  <div className="font-display text-sm font-bold">{tool.title}</div>
+                  <p className="text-xs leading-relaxed" style={{ color: 'var(--mg-text-muted)' }}>
+                    {tool.desc}
+                  </p>
+                </div>
+                <span className="shrink-0 mt-0.5" style={{ color: tool.accent }}>
+                  <Icon className="w-5 h-5" />
+                </span>
               </button>
-            </div>
-
-            <form onSubmit={handleCreateSignal} className="p-5 space-y-3.5 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Competitor</label>
-                  <input
-                    type="text"
-                    required
-                    value={newSignalForm.competitorName}
-                    onChange={(e) =>
-                      setNewSignalForm((f) => ({ ...f, competitorName: e.target.value }))
-                    }
-                    className="w-full h-9 px-3 border border-slate-300 rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Severity</label>
-                  <select
-                    value={newSignalForm.severity}
-                    onChange={(e) =>
-                      setNewSignalForm((f) => ({
-                        ...f,
-                        severity: e.target.value as SeverityLevel,
-                      }))
-                    }
-                    className="w-full h-9 px-3 border border-slate-300 rounded-md bg-white"
-                  >
-                    <option value="HIGH">HIGH</option>
-                    <option value="MED">MED</option>
-                    <option value="LOW">LOW</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Signal Headline</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g., Launches $49/seat annual starter bundle"
-                  value={newSignalForm.title}
-                  onChange={(e) => setNewSignalForm((f) => ({ ...f, title: e.target.value }))}
-                  className="w-full h-9 px-3 border border-slate-300 rounded-md"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Before Snapshot</label>
-                  <textarea
-                    rows={3}
-                    value={newSignalForm.beforeText}
-                    onChange={(e) =>
-                      setNewSignalForm((f) => ({ ...f, beforeText: e.target.value }))
-                    }
-                    placeholder="Previous wording or pricing..."
-                    className="w-full p-2.5 border border-slate-300 rounded-md"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">After Snapshot</label>
-                  <textarea
-                    rows={3}
-                    value={newSignalForm.afterText}
-                    onChange={(e) =>
-                      setNewSignalForm((f) => ({ ...f, afterText: e.target.value }))
-                    }
-                    placeholder="New wording or pricing..."
-                    className="w-full p-2.5 border border-slate-300 rounded-md"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="h-9 px-4 border border-slate-300 rounded-md text-slate-700"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="h-9 px-4 bg-slate-900 text-white font-semibold rounded-md hover:bg-slate-800"
-                >
-                  Save Signal
-                </button>
-              </div>
-            </form>
-          </div>
+            );
+          })}
         </div>
-      )}
+      </section>
     </div>
   );
 };

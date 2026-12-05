@@ -2,29 +2,34 @@ import React from 'react';
 import { useWorkspace } from '../context/WorkspaceContext';
 
 export const Footer: React.FC = () => {
-  const { exportWorkspaceJson, setIsSettingsOpen } = useWorkspace();
+  const { exportWorkspace, setIsSettingsOpen } = useWorkspace();
 
   return (
-    <footer className="mt-16 border-t border-slate-200 bg-white">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
+    <footer className="mt-16 border-t mg-card" style={{ borderColor: 'var(--mg-border)' }}>
+      <div
+        className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs"
+        style={{ color: 'var(--mg-text-muted)' }}
+      >
         <p>
-          MarkeGuard v2.0 — Competitive Intelligence &amp; Marketing Decision Platform |
-          Platform-Agnostic Build | Human-in-the-Loop Governance Enabled.
+          MarkeGuard — Marketing Strategy, Brand Intelligence &amp; Consulting Portal | Where
+          Marketing Data Meets Winning Decisions.
         </p>
         <div className="flex items-center gap-4 shrink-0">
           <button
             type="button"
-            onClick={exportWorkspaceJson}
-            className="text-slate-600 hover:text-slate-900 font-medium transition-colors"
+            onClick={exportWorkspace}
+            className="font-medium hover:underline"
+            style={{ color: 'var(--mg-text)' }}
           >
-            Export Workspace JSON
+            Download Consulting Plan
           </button>
           <button
             type="button"
             onClick={() => setIsSettingsOpen(true)}
-            className="text-slate-600 hover:text-slate-900 font-medium transition-colors"
+            className="font-medium hover:underline"
+            style={{ color: 'var(--mg-text)' }}
           >
-            Runtime &amp; API Settings
+            API Key &amp; Settings
           </button>
         </div>
       </div>
