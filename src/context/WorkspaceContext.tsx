@@ -11,19 +11,22 @@ import {
   CompanyDossier,
   ExecutionMode,
   GroundedSource,
+  IndustryProfileId,
   IndustrySizingResult,
   KpiScorecardItem,
   MarketingNewsItem,
   PageId,
   PositioningBrand,
+  SavedFrameworkSession,
   SeoGrowthResult,
   SharePlcPricingResult,
   SocialTrendsResult,
+  StrategicConsultingReport,
   ThemeId,
   ThreePillarForecastResult,
 } from '../types';
 
-const STORAGE_KEY = 'markeguard_consulting_v4';
+const STORAGE_KEY = 'markeguard_consulting_v5';
 
 const BLANK_KPIS: KpiScorecardItem[] = [
   { id: 'cac', label: 'Customer Acquisition Cost', shortCode: 'CAC', unit: '$', current: 0, target: 0, tip: 'Lower CAC by focusing spend on high-intent comparison pages and referrals.' },
@@ -37,12 +40,14 @@ const BLANK_KPIS: KpiScorecardItem[] = [
 interface StoredPortalState {
   theme: ThemeId;
   kpis: KpiScorecardItem[];
+  selectedIndustryId: IndustryProfileId;
   positioningGrid: {
     industry: string;
     brands: PositioningBrand[];
     sources: GroundedSource[];
   } | null;
   companyDossier: CompanyDossier | null;
+  consultingReport: StrategicConsultingReport | null;
   industrySizing: IndustrySizingResult | null;
   sharePlcPricing: SharePlcPricingResult | null;
   campaignBlueprint: CampaignBlueprintResult | null;
@@ -51,14 +56,18 @@ interface StoredPortalState {
   caseDeck: CaseDeckCritiqueResult | null;
   forecast: ThreePillarForecastResult | null;
   newsItems: MarketingNewsItem[];
+  frameworkSessions: SavedFrameworkSession[];
+  activeFrameworkSessionId: string | null;
   advisorHistory: AdvisorMessage[];
 }
 
 const DEFAULT_PORTAL_STATE: StoredPortalState = {
   theme: 'royal',
   kpis: BLANK_KPIS,
+  selectedIndustryId: 'd2c-startup',
   positioningGrid: null,
   companyDossier: null,
+  consultingReport: null,
   industrySizing: null,
   sharePlcPricing: null,
   campaignBlueprint: null,
@@ -67,11 +76,13 @@ const DEFAULT_PORTAL_STATE: StoredPortalState = {
   caseDeck: null,
   forecast: null,
   newsItems: [],
+  frameworkSessions: [],
+  activeFrameworkSessionId: null,
   advisorHistory: [
     {
       id: 'adv-init',
       role: 'assistant',
-      text: 'Welcome to MarkeGuard. Search any real company, industry, or campaign challenge across our 10 consulting modules, or ask me a marketing strategy question right here.',
+      text: 'Welcome to MarkeGuard. Load any company in Company 360° or open the Strategic Consulting Centre or Marketing Framework & Analysis Centre for tailored consulting.',
       mode: 'demo',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
@@ -93,8 +104,10 @@ interface WorkspaceContextValue {
   isAdvisorOpen: boolean;
   setIsAdvisorOpen: (open: boolean) => void;
   updateKpi: (id: string, patch: Partial<KpiScorecardItem>) => void;
+  setSelectedIndustryId: (id: IndustryProfileId) => void;
   setPositioningGrid: (grid: StoredPortalState['positioningGrid']) => void;
   setCompanyDossier: (d: CompanyDossier | null) => void;
+  setConsultingReport: (r: StrategicConsultingReport | null) => void;
   setIndustrySizing: (s: IndustrySizingResult | null) => void;
   setSharePlcPricing: (p: SharePlcPricingResult | null) => void;
   setCampaignBlueprint: (c: CampaignBlueprintResult | null) => void;
@@ -103,6 +116,9 @@ interface WorkspaceContextValue {
   setCaseDeck: (c: CaseDeckCritiqueResult | null) => void;
   setForecast: (f: ThreePillarForecastResult | null) => void;
   setNewsItems: (items: MarketingNewsItem[]) => void;
+  saveFrameworkSession: (session: SavedFrameworkSession) => void;
+  setActiveFrameworkSessionId: (id: string | null) => void;
+  deleteFrameworkSession: (id: string) => void;
   addAdvisorMessage: (msg: AdvisorMessage) => void;
   exportWorkspace: () => void;
   resetWorkspace: () => void;
@@ -128,6 +144,8 @@ function getHashPage(): PageId {
     const hash = window.location.hash.replace('#/', '').replace('#', '').split('?')[0];
     const valid: PageId[] = [
       'command',
+      'consulting',
+      'frameworks',
       'company',
       'sizing',
       'pricing-plc',
@@ -200,10 +218,18 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       kpis: p.kpis.map((k) => (k.id === id ? { ...k, ...patch } : k)),
     }));
 
+  const setSelectedIndustryId = (selectedIndustryId: IndustryProfileId) =>
+    setState((p) => ({ ...p, selectedIndustryId }));
   const setPositioningGrid = (positioningGrid: StoredPortalState['positioningGrid']) =>
     setState((p) => ({ ...p, positioningGrid }));
   const setCompanyDossier = (companyDossier: CompanyDossier | null) =>
-    setState((p) => ({ ...p, companyDossier }));
+    setState((p) => ({
+      ...p,
+      companyDossier,
+      selectedIndustryId: companyDossier?.matchedIndustryId || p.selectedIndustryId,
+    }));
+  const setConsultingReport = (consultingReport: StrategicConsultingReport | null) =>
+    setState((p) => ({ ...p, consultingReport }));
   const setIndustrySizing = (industrySizing: IndustrySizingResult | null) =>
     setState((p) => ({ ...p, industrySizing }));
   const setSharePlcPricing = (sharePlcPricing: SharePlcPricingResult | null) =>
@@ -220,6 +246,24 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setState((p) => ({ ...p, forecast }));
   const setNewsItems = (newsItems: MarketingNewsItem[]) =>
     setState((p) => ({ ...p, newsItems }));
+  const saveFrameworkSession = (session: SavedFrameworkSession) =>
+    setState((p) => ({
+      ...p,
+      frameworkSessions: [
+        session,
+        ...p.frameworkSessions.filter((s) => s.id !== session.id),
+      ].slice(0, 25),
+      activeFrameworkSessionId: session.id,
+    }));
+  const setActiveFrameworkSessionId = (activeFrameworkSessionId: string | null) =>
+    setState((p) => ({ ...p, activeFrameworkSessionId }));
+  const deleteFrameworkSession = (id: string) =>
+    setState((p) => ({
+      ...p,
+      frameworkSessions: p.frameworkSessions.filter((s) => s.id !== id),
+      activeFrameworkSessionId:
+        p.activeFrameworkSessionId === id ? null : p.activeFrameworkSessionId,
+    }));
   const addAdvisorMessage = (msg: AdvisorMessage) =>
     setState((p) => ({ ...p, advisorHistory: [...p.advisorHistory, msg] }));
 
@@ -261,8 +305,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         isAdvisorOpen,
         setIsAdvisorOpen,
         updateKpi,
+        setSelectedIndustryId,
         setPositioningGrid,
         setCompanyDossier,
+        setConsultingReport,
         setIndustrySizing,
         setSharePlcPricing,
         setCampaignBlueprint,
@@ -271,6 +317,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setCaseDeck,
         setForecast,
         setNewsItems,
+        saveFrameworkSession,
+        setActiveFrameworkSessionId,
+        deleteFrameworkSession,
         addAdvisorMessage,
         exportWorkspace,
         resetWorkspace,

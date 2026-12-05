@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Flame, Hash, Loader2, Search, Sparkles, Video } from 'lucide-react';
+import { Building2, Flame, Hash, Loader2, Search, Sparkles, Video } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { SourcesBar } from '../components/SourcesBar';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -20,14 +20,19 @@ export const SocialTrendsPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const result = state.socialTrends;
+  const activeCompany = state.companyDossier;
+
+  const runTrends = async (targetCat: string) => {
+    if (!targetCat.trim() || loading) return;
+    setLoading(true);
+    const res = await generateSocialTrends(targetCat.trim(), platform, activeCompany);
+    setSocialTrends(res);
+    setLoading(false);
+  };
 
   const handleAnalyze = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!category.trim() || loading) return;
-    setLoading(true);
-    const res = await generateSocialTrends(category.trim(), platform);
-    setSocialTrends(res);
-    setLoading(false);
+    runTrends(category);
   };
 
   return (
@@ -36,6 +41,22 @@ export const SocialTrendsPage: React.FC = () => {
         breadcrumbs={[{ label: 'Campaigns & Growth' }, { label: 'Social Trend Catcher' }]}
         title="Social Media Trend Catcher & Analyzer"
         subtitle="Spot emerging short-form content formats, viral hooks, hashtag clusters, and cultural shifts—plus exact instructions on how your brand can ride each wave."
+        rightSlot={
+          activeCompany && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setCategory(activeCompany.industry);
+                runTrends(activeCompany.industry);
+              }}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold mg-card rounded-lg hover:opacity-90"
+            >
+              <Building2 className="w-3.5 h-3.5" style={{ color: 'var(--mg-primary)' }} />
+              <span>Trends for {activeCompany.companyName}</span>
+            </button>
+          )
+        }
       />
 
       {/* Strictly Blank Input Bar */}

@@ -2,13 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowUpRight,
+  Building2,
   Calculator,
   CheckCircle2,
   Loader2,
   PieChart as PieIcon,
   Search,
   Sparkles,
-  TrendingUp,
 } from 'lucide-react';
 import {
   Area,
@@ -52,7 +52,6 @@ export const MarketSharePlcPricingPage: React.FC = () => {
   const [subject, setSubject] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Interactive Price Elasticity Simulator state
   const [priceChangePct, setPriceChangePct] = useState(0);
   const [elasticity, setElasticity] = useState(1.3);
   const [basePrice, setBasePrice] = useState(59);
@@ -60,6 +59,7 @@ export const MarketSharePlcPricingPage: React.FC = () => {
   const [monthlyVolume, setMonthlyVolume] = useState(1200);
 
   const data = state.sharePlcPricing;
+  const activeCompany = state.companyDossier;
 
   useEffect(() => {
     if (data?.pricing?.simulatorDefaults) {
@@ -71,13 +71,17 @@ export const MarketSharePlcPricingPage: React.FC = () => {
     }
   }, [data]);
 
-  const handleAnalyze = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!subject.trim() || loading) return;
+  const runDiagnosis = async (target: string) => {
+    if (!target.trim() || loading) return;
     setLoading(true);
-    const res = await generateSharePlcPricing(subject);
+    const res = await generateSharePlcPricing(target, activeCompany);
     setSharePlcPricing(res);
     setLoading(false);
+  };
+
+  const handleAnalyze = async (e: React.FormEvent) => {
+    e.preventDefault();
+    runDiagnosis(subject);
   };
 
   const simMetrics = useMemo(() => {
@@ -125,6 +129,22 @@ export const MarketSharePlcPricingPage: React.FC = () => {
         breadcrumbs={[{ label: 'Market Intelligence' }, { label: 'Share, PLC & Pricing' }]}
         title="Market Share, PLC & Pricing Strategy Consulting"
         subtitle="Uncover category market share concentration, diagnose Product Life Cycle position, and model pricing elasticity before changing price."
+        rightSlot={
+          activeCompany && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setSubject(activeCompany.companyName);
+                runDiagnosis(activeCompany.companyName);
+              }}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold mg-card rounded-lg hover:opacity-90"
+            >
+              <Building2 className="w-3.5 h-3.5" style={{ color: 'var(--mg-primary)' }} />
+              <span>Diagnose {activeCompany.companyName}</span>
+            </button>
+          )
+        }
       />
 
       {/* Blank Search Bar */}
@@ -189,7 +209,7 @@ export const MarketSharePlcPricingPage: React.FC = () => {
                   {data.subject} — Market Share &amp; Concentration
                 </h2>
                 <p className="text-xs" style={{ color: 'var(--mg-text-muted)' }}>
-                  Estimated category share split and concentration index (HHI)
+                  Category share breakdown and concentration index (HHI) with Verified vs. Estimated tagging
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -238,7 +258,20 @@ export const MarketSharePlcPricingPage: React.FC = () => {
                           style={{ backgroundColor: SHARE_COLORS[idx % SHARE_COLORS.length] }}
                         />
                         <div>
-                          <div className="font-bold">{row.brand}</div>
+                          <div className="font-bold flex items-center gap-2">
+                            <span>{row.brand}</span>
+                            {row.status && (
+                              <span
+                                className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
+                                  row.status === 'Verified'
+                                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                    : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                                }`}
+                              >
+                                {row.status}
+                              </span>
+                            )}
+                          </div>
                           <div style={{ color: 'var(--mg-text-muted)' }}>{row.note}</div>
                         </div>
                       </div>
@@ -417,7 +450,6 @@ export const MarketSharePlcPricingPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Interactive Price Elasticity Margin Simulator */}
             <div className="lg:col-span-7 mg-card rounded-xl p-6 border-t-4 space-y-5" style={{ borderTopColor: 'var(--mg-warning)' }}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>

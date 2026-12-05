@@ -25,6 +25,8 @@ const NAV_GROUPS: Array<{
   items?: Array<{ id: PageId; label: string; desc: string }>;
 }> = [
   { id: 'grp-command', label: 'Command Center', directPage: 'command' },
+  { id: 'grp-consulting', label: 'Consulting Hub', directPage: 'consulting' },
+  { id: 'grp-frameworks', label: 'Framework Centre', directPage: 'frameworks' },
   {
     id: 'grp-intel',
     label: 'Market Intelligence',
@@ -47,11 +49,11 @@ const NAV_GROUPS: Array<{
     id: 'grp-strategy',
     label: 'Case & Forecasting',
     items: [
-      { id: 'case-deck', label: 'Case Competition Deck Analyzer', desc: 'Slide blueprint, judge scorecard & MECE tips' },
+      { id: 'case-deck', label: 'Case Competition Deck Analyzer', desc: '9-criteria judge scorecard, slide blueprint & Q&A' },
       { id: 'forecasting', label: '3-Pillar Forecasting Engine', desc: 'Financial scenarios, buyer shifts & PLC horizon' },
+      { id: 'news', label: 'Live Marketing News Radar', desc: 'Real headlines, business impact & action responses' },
     ],
   },
-  { id: 'grp-news', label: 'News Radar', directPage: 'news' },
 ];
 
 export const TopNav: React.FC = () => {
@@ -98,7 +100,6 @@ export const TopNav: React.FC = () => {
       className="sticky top-0 z-40 h-16 backdrop-blur-md border-b text-white shadow-sm"
     >
       <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
-        {/* Left: Brand Wordmark + Runtime Badge */}
         <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
@@ -131,8 +132,7 @@ export const TopNav: React.FC = () => {
           </button>
         </div>
 
-        {/* Center: Clean Grouped Navigation */}
-        <nav aria-label="Primary" className="hidden lg:flex items-center gap-4 h-full">
+        <nav aria-label="Primary" className="hidden lg:flex items-center gap-3 xl:gap-4 h-full">
           {NAV_GROUPS.map((grp) => {
             const active = isGroupActive(grp);
             if (grp.directPage) {
@@ -202,9 +202,7 @@ export const TopNav: React.FC = () => {
           })}
         </nav>
 
-        {/* Right: Theme Switcher Pill + API Key + Ask Advisor */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Live Color Theme Switcher Pill */}
           <div className="relative">
             <button
               type="button"
@@ -297,7 +295,6 @@ export const TopNav: React.FC = () => {
         </div>
       </div>
 
-      {/* Responsive Menu for Tablets/Mobiles */}
       {mobileMenuOpen && (
         <div className="lg:hidden mg-card border-b p-4 shadow-xl max-h-[80vh] overflow-y-auto space-y-3">
           {NAV_GROUPS.map((grp) => (

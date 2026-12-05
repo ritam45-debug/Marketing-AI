@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart3, Loader2 } from 'lucide-react';
+import { BarChart3, Building2, Loader2 } from 'lucide-react';
 import {
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -33,6 +34,7 @@ export const MarketSizingPage: React.FC = () => {
   const [avgPrice, setAvgPrice] = useState('');
 
   const data = state.industrySizing;
+  const activeCompany = state.companyDossier;
 
   useEffect(() => {
     if (data) {
@@ -45,13 +47,17 @@ export const MarketSizingPage: React.FC = () => {
     }
   }, [data]);
 
-  const handleAnalyze = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!industry.trim() || loading) return;
+  const runAnalysis = async (indName: string, regName: string) => {
+    if (!indName.trim() || loading) return;
     setLoading(true);
-    const res = await generateIndustrySizing(industry, region);
+    const res = await generateIndustrySizing(indName, regName, activeCompany);
     setIndustrySizing(res);
     setLoading(false);
+  };
+
+  const handleAnalyze = async (e: React.FormEvent) => {
+    e.preventDefault();
+    runAnalysis(industry, region);
   };
 
   const nB = Math.max(0, parseFloat(totalBillions) || 0);
@@ -74,6 +80,27 @@ export const MarketSizingPage: React.FC = () => {
     return `$${Math.round(v).toLocaleString('en-US')}`;
   };
 
+  const sensitivityRows = [
+    {
+      scenario: 'Conservative (-30% Capture / Volume)',
+      topDownM: Number(((topDownSom * 0.7) / 1_000_000).toFixed(2)),
+      bottomUpM: Number(((bottomUpSom * 0.7) / 1_000_000).toFixed(2)),
+      note: 'Assumes slower channel ramp and higher competitive defense.',
+    },
+    {
+      scenario: 'Base Case (1.0x Current Inputs)',
+      topDownM: Number((topDownSom / 1_000_000).toFixed(2)),
+      bottomUpM: Number((bottomUpSom / 1_000_000).toFixed(2)),
+      note: 'Reflects your current TAM/SAM/SOM and unit inputs.',
+    },
+    {
+      scenario: 'Optimistic (+40% Capture / Frequency)',
+      topDownM: Number(((topDownSom * 1.4) / 1_000_000).toFixed(2)),
+      bottomUpM: Number(((bottomUpSom * 1.4) / 1_000_000).toFixed(2)),
+      note: 'Assumes faster repeat adoption and regional expansion.',
+    },
+  ];
+
   const chartData = [
     { name: 'Top-Down SOM', millions: Number((topDownSom / 1_000_000).toFixed(2)) },
     { name: 'Bottom-Up SOM', millions: Number((bottomUpSom / 1_000_000).toFixed(2)) },
@@ -84,7 +111,23 @@ export const MarketSizingPage: React.FC = () => {
       <PageHeader
         breadcrumbs={[{ label: 'Market Intelligence' }, { label: 'Industry & Dual Market Sizing' }]}
         title="Industry Analysis & Dual Market Sizing"
-        subtitle="Research industry CAGR, maturity stage, demand drivers, and compare Top-Down vs. Bottom-Up market sizing."
+        subtitle="Quantify TAM, SAM, and SOM with transparent Top-Down vs. Bottom-Up assumptions, verified-vs-estimated disclosures, and sensitivity scenarios."
+        rightSlot={
+          activeCompany && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setIndustry(activeCompany.industry);
+                runAnalysis(activeCompany.industry, region);
+              }}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold mg-card rounded-lg hover:opacity-90"
+            >
+              <Building2 className="w-3.5 h-3.5" style={{ color: 'var(--mg-primary)' }} />
+              <span>Size {activeCompany.companyName}’s Industry</span>
+            </button>
+          )
+        }
       />
 
       {/* Blank Industry Search Form */}
@@ -99,7 +142,7 @@ export const MarketSizingPage: React.FC = () => {
             type="text"
             value={industry}
             onChange={(e) => setIndustry(e.target.value)}
-            placeholder="e.g., Specialty Cold Brew Coffee, Cloud HR Software..."
+            placeholder="e.g., Specialty Cold Brew Coffee, Cloud HR Software, Cement India..."
             className="w-full h-10 px-3 mg-input rounded-lg focus:outline-none"
           />
         </div>
@@ -191,11 +234,36 @@ export const MarketSizingPage: React.FC = () => {
                 </ul>
               </div>
             </div>
+
+            {data.assumptions?.length > 0 && (
+              <div className="space-y-2 pt-2 border-t text-xs" style={{ borderColor: 'var(--mg-border)' }}>
+                <div className="font-bold">Transparent Sizing Assumptions &amp; Evidence Status</div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {data.assumptions.map((a, idx) => (
+                    <div key={idx} className="mg-surface-alt rounded-lg p-3 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold">{a.parameter}</span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                            a.status === 'Verified'
+                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                              : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                          }`}
+                        >
+                          {a.status}
+                        </span>
+                      </div>
+                      <p style={{ color: 'var(--mg-text-muted)' }}>{a.assumption}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         </div>
       )}
 
-      {/* Side-by-Side Calculator (Always usable with blank inputs) */}
+      {/* Side-by-Side Calculator */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section
           className="mg-card rounded-xl p-6 border-t-4 space-y-4"
@@ -327,25 +395,62 @@ export const MarketSizingPage: React.FC = () => {
         </section>
       </div>
 
-      {/* Side-by-Side Comparison Chart */}
+      {/* Comparison Chart + 3-Scenario Sensitivity Analysis */}
       {(topDownSom > 0 || bottomUpSom > 0) && (
-        <section className="mg-card rounded-xl p-6 space-y-3">
-          <h2 className="font-display text-base font-bold">
-            Top-Down vs. Bottom-Up SOM Comparison ($ Millions)
-          </h2>
-          <div className="h-52 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} layout="vertical" margin={{ top: 10, right: 30, left: 20, bottom: 10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--mg-border)" />
-                <XAxis type="number" tickFormatter={(v) => `$${v}M`} tick={{ fontSize: 11, fill: 'var(--mg-text-muted)' }} />
-                <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 11, fill: 'var(--mg-text)' }} />
-                <Tooltip formatter={(v) => `$${v}M`} />
-                <Bar dataKey="millions" radius={[0, 6, 6, 0]}>
-                  <Cell fill="var(--mg-primary)" />
-                  <Cell fill="var(--mg-accent)" />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-5 mg-card rounded-xl p-6 space-y-3">
+            <h2 className="font-display text-base font-bold">
+              Top-Down vs. Bottom-Up SOM ($M)
+            </h2>
+            <div className="h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} layout="vertical" margin={{ top: 10, right: 24, left: 20, bottom: 10 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--mg-border)" />
+                  <XAxis type="number" tickFormatter={(v) => `$${v}M`} tick={{ fontSize: 11, fill: 'var(--mg-text-muted)' }} />
+                  <YAxis type="category" dataKey="name" width={115} tick={{ fontSize: 11, fill: 'var(--mg-text)' }} />
+                  <Tooltip formatter={(v) => `$${v}M`} />
+                  <Bar dataKey="millions" radius={[0, 6, 6, 0]}>
+                    <Cell fill="var(--mg-primary)" />
+                    <Cell fill="var(--mg-accent)" />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 mg-card rounded-xl p-6 space-y-4">
+            <div>
+              <h2 className="font-display text-base font-bold">SOM Sensitivity Scenarios ($ Millions)</h2>
+              <p className="text-xs" style={{ color: 'var(--mg-text-muted)' }}>
+                Stress-tests your Top-Down and Bottom-Up estimates across conservative, base, and optimistic capture rates.
+              </p>
+            </div>
+            <div className="h-44 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={sensitivityRows} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--mg-border)" />
+                  <XAxis dataKey="scenario" tick={{ fontSize: 10, fill: 'var(--mg-text)' }} />
+                  <YAxis tickFormatter={(v) => `$${v}M`} tick={{ fontSize: 11, fill: 'var(--mg-text-muted)' }} />
+                  <Tooltip formatter={(value) => `$${Number(value ?? 0)}M`} />
+                  <Legend wrapperStyle={{ fontSize: '11px' }} />
+                  <Bar dataKey="topDownM" name="Top-Down ($M)" fill="var(--mg-primary)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="bottomUpM" name="Bottom-Up ($M)" fill="var(--mg-accent)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+              {sensitivityRows.map((row) => (
+                <div key={row.scenario} className="mg-surface-alt rounded-lg p-3 space-y-1">
+                  <div className="font-bold">{row.scenario.split(' (')[0]}</div>
+                  <div className="font-mono text-[11px]">
+                    TD: ${row.topDownM}M · BU: ${row.bottomUpM}M
+                  </div>
+                  <div className="text-[11px]" style={{ color: 'var(--mg-text-muted)' }}>
+                    {row.note}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       )}

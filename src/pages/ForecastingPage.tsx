@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Activity, DollarSign, Loader2, Search, TrendingUp, Users } from 'lucide-react';
+import { Activity, Building2, DollarSign, Loader2, Search, ShieldAlert, TrendingUp, Users } from 'lucide-react';
 import {
   CartesianGrid,
   Legend,
@@ -18,21 +18,25 @@ import { generateThreePillarForecast } from '../services/groundedAi';
 export const ForecastingPage: React.FC = () => {
   const { state, setForecast } = useWorkspace();
 
-  // Strictly Blank Inputs
   const [subject, setSubject] = useState('');
   const [baseRevInput, setBaseRevInput] = useState('');
   const [loading, setLoading] = useState(false);
 
   const forecast = state.forecast;
+  const activeCompany = state.companyDossier;
+
+  const runForecast = async (target: string) => {
+    if (!target.trim() || loading) return;
+    setLoading(true);
+    const parsedRev = parseFloat(baseRevInput) || 12;
+    const res = await generateThreePillarForecast(target.trim(), parsedRev, activeCompany);
+    setForecast(res);
+    setLoading(false);
+  };
 
   const handleForecast = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!subject.trim() || loading) return;
-    setLoading(true);
-    const parsedRev = parseFloat(baseRevInput) || 12;
-    const res = await generateThreePillarForecast(subject.trim(), parsedRev);
-    setForecast(res);
-    setLoading(false);
+    runForecast(subject);
   };
 
   return (
@@ -41,6 +45,22 @@ export const ForecastingPage: React.FC = () => {
         breadcrumbs={[{ label: 'Case & Forecasting' }, { label: '3-Pillar Forecasting' }]}
         title="3-Pillar Marketing Forecasting Engine"
         subtitle="Project 3-year growth across Conservative, Base, and Aggressive financial scenarios alongside shifting consumer preferences and upcoming Product Life Cycle inflection points."
+        rightSlot={
+          activeCompany && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setSubject(activeCompany.companyName);
+                runForecast(activeCompany.companyName);
+              }}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold mg-card rounded-lg hover:opacity-90"
+            >
+              <Building2 className="w-3.5 h-3.5" style={{ color: 'var(--mg-primary)' }} />
+              <span>Forecast {activeCompany.companyName}</span>
+            </button>
+          )
+        }
       />
 
       {/* Blank Input Form */}
@@ -64,7 +84,7 @@ export const ForecastingPage: React.FC = () => {
         </div>
         <div className="md:col-span-3 relative">
           <DollarSign
-            className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2"
+            className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2"
             style={{ color: 'var(--mg-text-muted)' }}
           />
           <input
@@ -114,6 +134,16 @@ export const ForecastingPage: React.FC = () => {
       {forecast && !loading && (
         <div className="space-y-8">
           <SourcesBar mode={forecast.mode} sources={forecast.sources} />
+
+          {forecast.assumptionsNote && (
+            <div className="mg-surface-alt rounded-lg p-3.5 text-xs flex items-start gap-2.5">
+              <ShieldAlert className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+              <span style={{ color: 'var(--mg-text-muted)' }}>
+                <strong style={{ color: 'var(--mg-text)' }}>Modeling Assumptions: </strong>
+                {forecast.assumptionsNote}
+              </span>
+            </div>
+          )}
 
           {/* Pillar 1: Financial Forecast */}
           <section className="mg-card rounded-xl p-6 border-t-4 space-y-5" style={{ borderTopColor: 'var(--mg-primary)' }}>

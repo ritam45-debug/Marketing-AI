@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckSquare, FileText, Globe, Loader2, Search, Sparkles, Square } from 'lucide-react';
+import { Building2, CheckSquare, FileText, Globe, Loader2, Search, Sparkles, Square } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { SourcesBar } from '../components/SourcesBar';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -13,15 +13,20 @@ export const SeoGrowthPage: React.FC = () => {
   const [completedTasks, setCompletedTasks] = useState<Record<string, boolean>>({});
 
   const plan = state.seoGrowth;
+  const activeCompany = state.companyDossier;
 
-  const handleGenerate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!niche.trim() || loading) return;
+  const runSeoPlan = async (targetNiche: string, targetMarket: string) => {
+    if (!targetNiche.trim() || loading) return;
     setLoading(true);
-    const res = await generateSeoGrowthPlan(niche.trim(), market.trim());
+    const res = await generateSeoGrowthPlan(targetNiche.trim(), targetMarket.trim(), activeCompany);
     setSeoGrowth(res);
     setCompletedTasks({});
     setLoading(false);
+  };
+
+  const handleGenerate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    runSeoPlan(niche, market);
   };
 
   const toggleTask = (id: string) => {
@@ -38,6 +43,22 @@ export const SeoGrowthPage: React.FC = () => {
         breadcrumbs={[{ label: 'Campaigns & Growth' }, { label: 'SEO & Content Growth' }]}
         title="SEO & Content Growth Consulting"
         subtitle="Discover high-intent keyword clusters, check off actionable on-page and technical SEO tasks, and map content pillars that win organic traffic from competitors."
+        rightSlot={
+          activeCompany && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setNiche(activeCompany.industry);
+                runSeoPlan(activeCompany.industry, market);
+              }}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold mg-card rounded-lg hover:opacity-90"
+            >
+              <Building2 className="w-3.5 h-3.5" style={{ color: 'var(--mg-primary)' }} />
+              <span>SEO Plan for {activeCompany.companyName}</span>
+            </button>
+          )
+        }
       />
 
       {/* Blank Input Canvas */}

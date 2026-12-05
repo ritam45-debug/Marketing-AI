@@ -1,13 +1,8 @@
 import React, { useState } from 'react';
 import { ExternalLink, Send, X } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext';
+import { FOLLOW_UP_PROMPTS } from '../data/industryProfiles';
 import { askConsultingAdvisor } from '../services/groundedAi';
-
-const QUICK_PROMPTS = [
-  'Which positioning white-space should a challenger target first?',
-  'What pricing strategy works best during the Growth stage of PLC?',
-  'Give me 3 sharp tips to defend ROI assumptions in a case competition Q&A.',
-];
 
 export const ConsultantDrawer: React.FC = () => {
   const {
@@ -38,7 +33,11 @@ export const ConsultantDrawer: React.FC = () => {
     setInput('');
     setLoading(true);
 
-    const reply = await askConsultingAdvisor(trimmed, `Active focus: ${activeCompany}`);
+    const reply = await askConsultingAdvisor(
+      trimmed,
+      state.companyDossier,
+      `Active focus: ${activeCompany}`
+    );
 
     addAdvisorMessage({
       id: `a-${Date.now() + 1}`,
@@ -77,14 +76,14 @@ export const ConsultantDrawer: React.FC = () => {
         </div>
 
         <div className="px-5 py-3 mg-surface-alt border-b space-y-1.5">
-          <div className="text-[11px] font-semibold">Suggested Consulting Questions</div>
-          <div className="flex flex-col gap-1.5">
-            {QUICK_PROMPTS.map((qp) => (
+          <div className="text-[11px] font-semibold">Board &amp; Strategy Follow-Ups</div>
+          <div className="flex flex-wrap gap-1.5">
+            {FOLLOW_UP_PROMPTS.slice(0, 4).map((qp) => (
               <button
                 key={qp}
                 type="button"
                 onClick={() => sendQuestion(qp)}
-                className="text-left text-xs mg-card rounded-md px-2.5 py-1.5 hover:opacity-85 transition-opacity"
+                className="text-left text-[11px] mg-card rounded-md px-2.5 py-1 hover:opacity-85 transition-opacity"
               >
                 {qp}
               </button>
@@ -134,7 +133,7 @@ export const ConsultantDrawer: React.FC = () => {
           ))}
           {loading && (
             <div className="p-3 rounded-md mg-surface-alt text-xs">
-              Consulting live market benchmarks...
+              Consulting company intelligence &amp; industry benchmarks...
             </div>
           )}
         </div>
@@ -151,7 +150,7 @@ export const ConsultantDrawer: React.FC = () => {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask a marketing, pricing, or case strategy question..."
+            placeholder="Ask a company-specific marketing or board question..."
             className="flex-1 h-10 px-3 text-xs mg-input rounded-md focus:outline-none"
           />
           <button

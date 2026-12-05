@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Award, Check, Copy, Loader2, Megaphone, Sparkles, Users } from 'lucide-react';
+import { Award, Building2, Check, Copy, Loader2, Megaphone, Sparkles, Target, Users } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -27,7 +27,6 @@ const CHANNEL_COLORS = [
 export const CampaignConsultPage: React.FC = () => {
   const { state, setCampaignBlueprint } = useWorkspace();
 
-  // Strictly Blank Inputs
   const [product, setProduct] = useState('');
   const [goal, setGoal] = useState('');
   const [audience, setAudience] = useState('');
@@ -39,6 +38,7 @@ export const CampaignConsultPage: React.FC = () => {
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
   const blueprint = state.campaignBlueprint;
+  const activeCompany = state.companyDossier;
 
   useEffect(() => {
     if (blueprint?.adVariants) {
@@ -50,13 +50,16 @@ export const CampaignConsultPage: React.FC = () => {
     e.preventDefault();
     if (!product.trim() || loading) return;
     setLoading(true);
-    const res = await generateCampaignBlueprint({
-      product: product.trim(),
-      goal: goal.trim(),
-      audience: audience.trim(),
-      budget: budget.trim(),
-      tone: tone.trim(),
-    });
+    const res = await generateCampaignBlueprint(
+      {
+        product: product.trim(),
+        goal: goal.trim(),
+        audience: audience.trim(),
+        budget: budget.trim(),
+        tone: tone.trim(),
+      },
+      activeCompany
+    );
     setCampaignBlueprint(res);
     setLoading(false);
   };
@@ -83,7 +86,22 @@ export const CampaignConsultPage: React.FC = () => {
       <PageHeader
         breadcrumbs={[{ label: 'Campaigns & Growth' }, { label: 'Ad & Campaign Studio' }]}
         title="Ad & Promotional Campaign Consultation"
-        subtitle="Turn a blank campaign brief into a big creative idea, budget channel mix, character-checked ad variants, creator concepts, and real-world case benchmarks."
+        subtitle="Turn a campaign brief into audience psychographics, creative direction, budget & outcome KPIs, channel mix, editable ad copy, and real-world case benchmarks."
+        rightSlot={
+          activeCompany && (
+            <button
+              type="button"
+              onClick={() => {
+                setProduct(activeCompany.companyName);
+                if (!audience) setAudience(activeCompany.overview.targetAudience);
+              }}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold mg-card rounded-lg hover:opacity-90"
+            >
+              <Building2 className="w-3.5 h-3.5" style={{ color: 'var(--mg-primary)' }} />
+              <span>Pre-fill from {activeCompany.companyName}</span>
+            </button>
+          )
+        }
       />
 
       {/* Strictly Blank Campaign Brief Form */}
@@ -174,8 +192,8 @@ export const CampaignConsultPage: React.FC = () => {
           <Megaphone className="w-10 h-10 mx-auto" style={{ color: 'var(--mg-accent)' }} />
           <h2 className="font-display text-lg font-bold">Describe Your Campaign Brief Above</h2>
           <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--mg-text-muted)' }}>
-            Enter your product or brand to generate a complete creative hook, media allocation mix,
-            editable ad copy with character limits, influencer briefs, and iconic case studies.
+            Generate audience triggers, budget allocation &amp; expected outcomes, channel mix,
+            editable ad copy with character counters, influencer briefs, and iconic case studies.
           </p>
         </div>
       )}
@@ -200,6 +218,74 @@ export const CampaignConsultPage: React.FC = () => {
             </h2>
             <p className="text-sm text-white/85 max-w-3xl leading-relaxed">{blueprint.bigIdea}</p>
           </section>
+
+          {/* Audience Psychographics & Budget / Expected Outcomes */}
+          {(blueprint.audiencePsychographics || blueprint.budgetAndOutcomes) && (
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+              {blueprint.audiencePsychographics && (
+                <div className="mg-card rounded-xl p-6 border-t-4 space-y-3" style={{ borderTopColor: 'var(--mg-secondary)' }}>
+                  <h2 className="font-display text-base font-bold flex items-center gap-2">
+                    <Users className="w-4 h-4" style={{ color: 'var(--mg-secondary)' }} />
+                    <span>Audience Profile &amp; Buying Triggers</span>
+                  </h2>
+                  <p style={{ color: 'var(--mg-text-muted)' }}>
+                    {blueprint.audiencePsychographics.buyerProfile}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="mg-surface-alt rounded-lg p-3.5 space-y-1">
+                      <div className="font-bold">Core Pain Points</div>
+                      <ul className="list-disc pl-4 space-y-1" style={{ color: 'var(--mg-text-muted)' }}>
+                        {blueprint.audiencePsychographics.keyPainPoints.map((p, i) => (
+                          <li key={i}>{p}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="mg-surface-alt rounded-lg p-3.5 space-y-1">
+                      <div className="font-bold" style={{ color: 'var(--mg-primary)' }}>Emotional Triggers</div>
+                      <ul className="list-disc pl-4 space-y-1" style={{ color: 'var(--mg-text-muted)' }}>
+                        {blueprint.audiencePsychographics.emotionalTriggers.map((t, i) => (
+                          <li key={i}>{t}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {blueprint.budgetAndOutcomes && (
+                <div className="mg-card rounded-xl p-6 border-t-4 space-y-3" style={{ borderTopColor: 'var(--mg-primary)' }}>
+                  <h2 className="font-display text-base font-bold flex items-center gap-2">
+                    <Target className="w-4 h-4" style={{ color: 'var(--mg-primary)' }} />
+                    <span>Budget &amp; Measurement Framework</span>
+                  </h2>
+                  <div className="mg-surface-alt rounded-lg p-3.5">
+                    <span className="font-bold">Recommended Budget Allocation: </span>
+                    <span style={{ color: 'var(--mg-text-muted)' }}>
+                      {blueprint.budgetAndOutcomes.recommendedMonthlyBudget}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="mg-surface-alt rounded-lg p-3.5 space-y-1">
+                      <div className="font-bold" style={{ color: 'var(--mg-secondary)' }}>Expected Outcomes</div>
+                      <ul className="list-disc pl-4 space-y-1" style={{ color: 'var(--mg-text-muted)' }}>
+                        {blueprint.budgetAndOutcomes.expectedOutcomes.map((o, i) => (
+                          <li key={i}>{o}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="mg-surface-alt rounded-lg p-3.5 space-y-1">
+                      <div className="font-bold">Measurement KPIs</div>
+                      <ul className="list-disc pl-4 space-y-1" style={{ color: 'var(--mg-text-muted)' }}>
+                        {blueprint.budgetAndOutcomes.measurementKpis.map((k, i) => (
+                          <li key={i}>{k}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Media Channel Mix */}
           <section className="mg-card rounded-xl p-6 border-t-4 space-y-4" style={{ borderTopColor: 'var(--mg-primary)' }}>
@@ -244,7 +330,7 @@ export const CampaignConsultPage: React.FC = () => {
             </div>
           </section>
 
-          {/* Editable Ad Copy Variants with Character Counters */}
+          {/* Editable Ad Copy Variants */}
           <section className="space-y-4">
             <div>
               <h2 className="font-display text-lg font-bold">Editable Ad Copy Variants</h2>
@@ -334,7 +420,7 @@ export const CampaignConsultPage: React.FC = () => {
             </div>
           </section>
 
-          {/* Influencer Concepts & Iconic Case Studies */}
+          {/* Influencer Concepts & Case Studies */}
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-5 mg-card rounded-xl p-6 space-y-4">
               <h2 className="font-display text-lg font-bold flex items-center gap-2">
@@ -363,7 +449,7 @@ export const CampaignConsultPage: React.FC = () => {
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 {blueprint.caseStudies.map((cs, i) => (
-                  <div key={i} className="mg-surface-alt rounded-lg p-4 space-y-2 border-l-4" style={{ borderLeftColor: 'var(--mg-warning)' }}>
+                  <div key={i} className="mg-surface-alt rounded-lg p-4 space-y-2 border-t-4" style={{ borderTopColor: 'var(--mg-warning)' }}>
                     <div>
                       <div className="font-display font-bold text-sm">{cs.brand}</div>
                       <div className="font-semibold" style={{ color: 'var(--mg-primary)' }}>

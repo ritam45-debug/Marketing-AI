@@ -1,5 +1,7 @@
 export type PageId =
   | 'command'
+  | 'consulting'
+  | 'frameworks'
   | 'company'
   | 'sizing'
   | 'pricing-plc'
@@ -14,9 +16,70 @@ export type ThemeId = 'royal' | 'sunset' | 'emerald' | 'midnight';
 
 export type ExecutionMode = 'live' | 'demo';
 
+export type EvidenceTag = 'Verified' | 'Estimated' | 'Assumption' | 'Data Gap';
+
+export type ConsultingPracticeId =
+  | 'brand-strategy'
+  | 'consumer-psychology'
+  | 'competitor-intel'
+  | 'growth-marketing'
+  | 'go-to-market'
+  | 'pricing-revenue'
+  | 'digital-performance'
+  | 'cx-retention'
+  | 'marketing-research'
+  | 'product-innovation';
+
+export type EngagementModeId =
+  | 'quick-answer'
+  | 'detailed-analysis'
+  | 'consulting-report'
+  | 'industry-research'
+  | 'competitor-benchmark'
+  | 'management-deck'
+  | 'implementation-roadmap'
+  | 'case-prep';
+
+export type IndustryProfileId =
+  | 'fmcg'
+  | 'banking-bfsi'
+  | 'retail-ecommerce'
+  | 'healthcare'
+  | 'pharmaceuticals'
+  | 'automotive'
+  | 'cement-building'
+  | 'telecom'
+  | 'hospitality-tourism'
+  | 'education-edtech'
+  | 'fashion-lifestyle'
+  | 'beauty-personal-care'
+  | 'food-beverage'
+  | 'real-estate'
+  | 'consumer-electronics'
+  | 'manufacturing'
+  | 'saas-technology'
+  | 'media-entertainment'
+  | 'logistics-transport'
+  | 'd2c-startup';
+
+export interface IndustryProfile {
+  id: IndustryProfileId;
+  name: string;
+  customerBehavior: string;
+  buyingProcess: string;
+  distributionModel: string;
+  competitiveLandscape: string;
+  coreChannels: string[];
+  pricingMechanics: string;
+  industryKpis: string[];
+  growthLevers: string[];
+  regulatoryConstraints: string;
+}
+
 export interface GroundedSource {
   title: string;
   url: string;
+  publishedAt?: string;
 }
 
 export interface PositioningBrand {
@@ -25,10 +88,10 @@ export interface PositioningBrand {
   segment: string;
   priceTier: string;
   estMarketSharePct: number;
-  priceScore: number; // 0 Budget -> 100 Premium
-  innovationScore: number; // 0 Traditional -> 100 Disruptive
-  reachScore: number; // 0 Niche -> 100 Mass
-  loyaltyScore: number; // 0 Transactional -> 100 Cult Following
+  priceScore: number;
+  innovationScore: number;
+  reachScore: number;
+  loyaltyScore: number;
   highlightNote: string;
   isFocus?: boolean;
 }
@@ -43,18 +106,53 @@ export interface KpiScorecardItem {
   tip: string;
 }
 
+export interface TaggedIndicator {
+  label: string;
+  value: string;
+  status: EvidenceTag;
+  note: string;
+}
+
+export interface CompetitorComparisonRow {
+  competitor: string;
+  portfolio: string;
+  pricingPosition: string;
+  targetAudience: string;
+  distribution: string;
+  digitalPresence: string;
+  keyAdvantage: string;
+  strategicGap: string;
+  confidence: EvidenceTag;
+}
+
 export interface CompanyDossier {
   companyName: string;
   industry: string;
+  subIndustry: string;
+  matchedIndustryId: IndustryProfileId;
   mode: ExecutionMode;
+  researchedAt: string;
   sources: GroundedSource[];
+  dataGapsDisclosed: string[];
   overview: {
+    backgroundAndHistory: string;
     businessModel: string;
+    productPortfolio: string[];
     revenueStreams: string[];
     targetAudience: string;
+    customerSegments: string[];
     coreValueProposition: string;
+    brandPositioning: string;
+    marketingStrategy: string;
+    pricingStrategy: string;
+    distributionChannels: string[];
+    geographicPresence: string;
     recentStrategicMoves: string[];
+    growthOpportunities: string[];
+    marketChallenges: string[];
   };
+  indicators: TaggedIndicator[];
+  competitorMatrix: CompetitorComparisonRow[];
   swot: {
     strengths: string[];
     weaknesses: string[];
@@ -97,9 +195,101 @@ export interface CompanyDossier {
   };
 }
 
+export interface ConsultingAlternative {
+  title: string;
+  summary: string;
+  advantages: string[];
+  disadvantages: string[];
+  estimatedCostLevel: string;
+  riskLevel: 'Low' | 'Medium' | 'High';
+  feasibility: 'High' | 'Medium' | 'Low';
+}
+
+export interface ActionableRoadmapItem {
+  horizon: 'Immediate (0–30 Days)' | 'Short-Term (31–90 Days)' | 'Medium-Term (3–6 Months)' | 'Long-Term (6–12 Months)';
+  whatToDo: string;
+  whyItMatters: string;
+  howToExecute: string;
+  owner: string;
+  resourcesRequired: string;
+  whatCouldGoWrong: string;
+  outcomeMetric: string;
+}
+
+export interface StrategicConsultingReport {
+  id: string;
+  companyName: string;
+  industryName: string;
+  practiceId: ConsultingPracticeId;
+  engagementMode: EngagementModeId;
+  question: string;
+  mode: ExecutionMode;
+  generatedAt: string;
+  sources: GroundedSource[];
+  evidenceDisclosure: {
+    verifiedFacts: string[];
+    estimatesAndAssumptions: string[];
+    dataGaps: string[];
+  };
+  executiveSummary: {
+    centralIssue: string;
+    opportunity: string;
+    coreDirective: string;
+  };
+  currentSituation: {
+    summary: string;
+    internalFactors: string[];
+    externalFactors: string[];
+  };
+  problemIdentification: {
+    coreProblem: string;
+    rootCauses: string[];
+    symptoms: string[];
+    priorityOrder: string[];
+  };
+  strategicAnalysis: {
+    frameworksApplied: Array<{
+      framework: string;
+      whyRelevant: string;
+      companyApplication: string;
+    }>;
+    practiceDeepDive: Array<{
+      dimension: string;
+      diagnosis: string;
+      intervention: string;
+    }>;
+  };
+  alternatives: ConsultingAlternative[];
+  finalRecommendation: {
+    chosenStrategy: string;
+    whySuperior: string;
+    expectedBusinessImpact: string;
+  };
+  roadmap: ActionableRoadmapItem[];
+  performanceMeasurement: Array<{
+    kpi: string;
+    measurementMethod: string;
+    suggestedTarget: string;
+    assumption: string;
+  }>;
+  risksAndMitigation: Array<{
+    risk: string;
+    severity: 'High' | 'Medium' | 'Low';
+    mitigation: string;
+  }>;
+  finalTakeaway: string;
+  followUps: Array<{
+    question: string;
+    answer: string;
+    mode: ExecutionMode;
+    timestamp: string;
+  }>;
+}
+
 export interface IndustrySizingResult {
   industryName: string;
   region: string;
+  companyContext?: string;
   mode: ExecutionMode;
   sources: GroundedSource[];
   cagrPct: number;
@@ -108,6 +298,7 @@ export interface IndustrySizingResult {
   demandDrivers: string[];
   consumerShifts: string[];
   barriersToEntry: string[];
+  assumptions: Array<{ parameter: string; assumption: string; status: EvidenceTag }>;
   topDown: {
     totalBillions: number;
     serviceablePct: number;
@@ -130,6 +321,7 @@ export interface SharePlcPricingResult {
     brand: string;
     sharePct: number;
     trend: 'Rising' | 'Steady' | 'Declining';
+    status: EvidenceTag;
     note: string;
   }>;
   hhiScore: number;
@@ -137,7 +329,7 @@ export interface SharePlcPricingResult {
   shareConsultingTips: string[];
   plc: {
     currentStage: 'Introduction' | 'Growth' | 'Maturity' | 'Decline';
-    stageIndex: number; // 0..3
+    stageIndex: number;
     diagnosis: string;
     marketingPlaybook: string[];
     distributionPlaybook: string[];
@@ -162,10 +354,21 @@ export interface SharePlcPricingResult {
 
 export interface CampaignBlueprintResult {
   productName: string;
+  companyContext?: string;
   mode: ExecutionMode;
   sources: GroundedSource[];
   bigIdea: string;
   hookLine: string;
+  audiencePsychographics: {
+    buyerProfile: string;
+    keyPainPoints: string[];
+    emotionalTriggers: string[];
+  };
+  budgetAndOutcomes: {
+    recommendedMonthlyBudget: string;
+    expectedOutcomes: string[];
+    measurementKpis: string[];
+  };
   channelMix: Array<{ channel: string; sharePct: number; role: string }>;
   adVariants: Array<{
     channel: 'Google Search' | 'Meta / Instagram' | 'LinkedIn / YouTube';
@@ -186,6 +389,7 @@ export interface CampaignBlueprintResult {
 export interface SeoGrowthResult {
   niche: string;
   market: string;
+  companyContext?: string;
   mode: ExecutionMode;
   sources: GroundedSource[];
   keywordClusters: Array<{
@@ -203,6 +407,7 @@ export interface SeoGrowthResult {
 export interface SocialTrendsResult {
   category: string;
   platform: string;
+  companyContext?: string;
   mode: ExecutionMode;
   sources: GroundedSource[];
   trends: Array<{
@@ -227,6 +432,10 @@ export interface CaseDeckCritiqueResult {
     recommendedVisual: string;
   }>;
   blindSpots: string[];
+  judgeQaPrep: Array<{
+    likelyQuestion: string;
+    winningDefense: string;
+  }>;
   insiderTips: {
     meceAndPyramid: string[];
     twoByTwoIdeas: string[];
@@ -238,6 +447,7 @@ export interface ThreePillarForecastResult {
   subject: string;
   mode: ExecutionMode;
   sources: GroundedSource[];
+  assumptionsNote: string;
   financialYears: Array<{
     year: string;
     conservativeRevM: number;
@@ -277,6 +487,8 @@ export interface MarketingNewsItem {
   url: string;
   summary: string;
   strategicTakeaway: string;
+  recommendedResponse: string;
+  isLiveVerified: boolean;
 }
 
 export interface AdvisorMessage {
@@ -287,3 +499,164 @@ export interface AdvisorMessage {
   sources?: GroundedSource[];
   timestamp: string;
 }
+
+export type FrameworkCategoryId =
+  | 'A' | 'B' | 'C' | 'D' | 'E'
+  | 'F' | 'G' | 'H' | 'I' | 'J'
+  | 'K' | 'L' | 'M' | 'N' | 'O'
+  | 'P' | 'Q' | 'R' | 'S' | 'T';
+
+export type FrameworkObjectiveId =
+  | 'company'
+  | 'brand'
+  | 'industry'
+  | 'product'
+  | 'campaign'
+  | 'consumer'
+  | 'competitor'
+  | 'pricing'
+  | 'cx'
+  | 'growth'
+  | 'new-product'
+  | 'market-entry'
+  | 'performance'
+  | 'custom';
+
+export type FrameworkReadiness = 'full' | 'partial' | 'primary-research';
+
+export type FrameworkVisualType =
+  | 'quadrant-2x2'
+  | 'matrix-3x3'
+  | 'radar-forces'
+  | 'funnel-pipeline'
+  | 'pyramid-hierarchy'
+  | 'canvas-blocks'
+  | 'nested-sizing'
+  | 'positioning-scatter'
+  | 'journey-timeline'
+  | 'structured-scorecard';
+
+export interface FrameworkDefinition {
+  id: string;
+  name: string;
+  categoryId: FrameworkCategoryId;
+  categoryName: string;
+  origin: string;
+  purpose: string;
+  components: string[];
+  usefulSituations: string[];
+  requiredInformation: string[];
+  analyticalLimitations: string;
+  exampleApplication: string;
+  readiness: FrameworkReadiness;
+  scorable: boolean;
+  visualType: FrameworkVisualType;
+  objectives: FrameworkObjectiveId[];
+}
+
+export interface FrameworkAnalysisContext {
+  objectiveId: FrameworkObjectiveId;
+  objectiveLabel: string;
+  companyOrBrand: string;
+  industry: string;
+  productOrService: string;
+  geographicMarket: string;
+  businessObjective: string;
+  targetCustomer: string;
+  competitors: string;
+  availableInfo: string;
+  uploadedDatasetSummary: string;
+  isFictionalOrNewIdea: boolean;
+  selectionMode: 'user-selected' | 'ai-recommended';
+}
+
+export interface FrameworkRecommendation {
+  frameworkId: string;
+  frameworkName: string;
+  categoryName: string;
+  whyRelevant: string;
+  whatItReveals: string;
+  requiredInfo: string;
+  decisionsSupported: string;
+}
+
+export interface FrameworkVisualPoint {
+  label: string;
+  value: number;
+  secondaryValue?: number;
+  x?: number;
+  y?: number;
+  quadrantOrStage?: string;
+  evidenceTag: EvidenceTag;
+  note: string;
+}
+
+export interface FrameworkComponentResult {
+  component: string;
+  assessment: string;
+  score?: number;
+  evidenceTag: EvidenceTag;
+  keyInsight: string;
+}
+
+export interface SingleFrameworkAnalysis {
+  frameworkId: string;
+  frameworkName: string;
+  categoryName: string;
+  origin: string;
+  readiness: FrameworkReadiness;
+  scorable: boolean;
+  strategicScore?: number;
+  scoreRationale?: string;
+  dataConfidence: 'High' | 'Medium' | 'Preliminary Qualitative';
+  executiveSummary: string;
+  analysisObjective: string;
+  frameworkExplanation: string;
+  inputsAndInfoUsed: string[];
+  componentApplication: FrameworkComponentResult[];
+  findingsAndInterpretation: string[];
+  evidenceAndData: Array<{ claim: string; status: EvidenceTag; detail: string }>;
+  gapsAndRisks: string[];
+  strategicImplications: string[];
+  actionableRecommendations: Array<{
+    action: string;
+    owner: string;
+    horizon: string;
+    expectedImpact: string;
+  }>;
+  relevantKpis: string[];
+  limitationsAndAssumptions: string[];
+  visualType: FrameworkVisualType;
+  visualTitle: string;
+  visualData: FrameworkVisualPoint[];
+}
+
+export interface MultiFrameworkSynthesis {
+  consolidatedRecommendation: string;
+  crossFrameworkConnections: string[];
+  conflictingConclusions: Array<{
+    tension: string;
+    frameworksInvolved: string;
+    resolution: string;
+  }>;
+  unifiedPriorityPlan: Array<{
+    phase: string;
+    priorityAction: string;
+    supportingFrameworks: string[];
+    kpi: string;
+  }>;
+}
+
+export interface SavedFrameworkSession {
+  id: string;
+  title: string;
+  createdAt: string;
+  mode: ExecutionMode;
+  sources: GroundedSource[];
+  context: FrameworkAnalysisContext;
+  frameworkIds: string[];
+  frameworkNames: string[];
+  analyses: SingleFrameworkAnalysis[];
+  synthesis: MultiFrameworkSynthesis | null;
+}
+

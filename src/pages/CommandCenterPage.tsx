@@ -6,6 +6,7 @@ import {
   Building2,
   Compass,
   Edit3,
+  FlaskConical,
   Globe,
   LineChart,
   Loader2,
@@ -38,15 +39,17 @@ const QUICK_LAUNCH_TOOLS: Array<{
   icon: React.FC<{ className?: string }>;
   accent: string;
 }> = [
-  { id: 'company', title: 'Company 360° Deep-Dive', desc: 'SWOT, PESTLE, Porter’s, STP, 7Ps & Ansoff for any brand', icon: Building2, accent: 'var(--mg-primary)' },
-  { id: 'sizing', title: 'Industry & Market Sizing', desc: 'CAGR trends + Top-Down & Bottom-Up SOM', icon: BarChart3, accent: 'var(--mg-secondary)' },
-  { id: 'pricing-plc', title: 'Share, PLC & Pricing', desc: 'Market share chart, lifecycle curve & elasticity', icon: PieChart, accent: 'var(--mg-accent)' },
-  { id: 'campaigns', title: 'Campaign Consultation', desc: 'Big idea, channel mix, ad copy & case studies', icon: Megaphone, accent: 'var(--mg-warning)' },
-  { id: 'seo', title: 'SEO & Content Growth', desc: 'Keyword clusters, audit checklist & content gaps', icon: Search, accent: 'var(--mg-primary)' },
-  { id: 'trends', title: 'Social Trend Catcher', desc: 'Viral hooks, Reels/Shorts & brand playbooks', icon: TrendingUp, accent: 'var(--mg-accent)' },
-  { id: 'case-deck', title: 'Case Deck Analyzer', desc: 'MBA slide blueprint, judge scorecard & MECE tips', icon: Briefcase, accent: 'var(--mg-secondary)' },
-  { id: 'forecasting', title: '3-Pillar Forecasting', desc: '3-year financial, consumer shift & PLC trajectory', icon: LineChart, accent: 'var(--mg-primary)' },
-  { id: 'news', title: 'Live Marketing News', desc: 'Campaign launches, M&A, CMO moves & takeaways', icon: Newspaper, accent: 'var(--mg-warning)' },
+  { id: 'consulting', title: 'Strategic Consulting Centre', desc: '10 consulting practices, 20 industries, 10-part roadmaps & board follow-ups', icon: Briefcase, accent: 'var(--mg-primary)' },
+  { id: 'frameworks', title: 'Marketing Framework & Analysis Centre', desc: '340+ operationalized frameworks, AI recommendations, visuals & synthesis', icon: FlaskConical, accent: 'var(--mg-secondary)' },
+  { id: 'company', title: 'Company 360° Deep-Dive', desc: 'Portfolio, pricing, competitor matrix, SWOT, PESTLE, Porter’s & 7Ps', icon: Building2, accent: 'var(--mg-secondary)' },
+  { id: 'sizing', title: 'Industry & Market Sizing', desc: 'CAGR trends, Top-Down/Bottom-Up SOM & sensitivity matrix', icon: BarChart3, accent: 'var(--mg-accent)' },
+  { id: 'pricing-plc', title: 'Share, PLC & Pricing', desc: 'Market share chart, lifecycle curve & elasticity simulator', icon: PieChart, accent: 'var(--mg-warning)' },
+  { id: 'campaigns', title: 'Campaign Consultation', desc: 'Audience triggers, budget/KPI plan, ad copy & case studies', icon: Megaphone, accent: 'var(--mg-primary)' },
+  { id: 'seo', title: 'SEO & Content Growth', desc: 'Keyword clusters, audit checklist & content gaps', icon: Search, accent: 'var(--mg-secondary)' },
+  { id: 'trends', title: 'Social Trend Catcher', desc: 'Viral hooks, Reels/Shorts formats & cultural shifts', icon: TrendingUp, accent: 'var(--mg-accent)' },
+  { id: 'case-deck', title: 'Case Deck Analyzer', desc: '9-criteria judge scorecard, slide blueprint & Q&A defense', icon: Briefcase, accent: 'var(--mg-warning)' },
+  { id: 'forecasting', title: '3-Pillar Forecasting', desc: '3-year financial scenarios, buyer shifts & PLC trajectory', icon: LineChart, accent: 'var(--mg-primary)' },
+  { id: 'news', title: 'Live Marketing News Radar', desc: 'Verified news vs. demo alerts, business impact & actions', icon: Newspaper, accent: 'var(--mg-secondary)' },
 ];
 
 export const CommandCenterPage: React.FC = () => {
@@ -55,6 +58,7 @@ export const CommandCenterPage: React.FC = () => {
     setActivePage,
     updateKpi,
     setPositioningGrid,
+    setActiveFrameworkSessionId,
     executionMode,
   } = useWorkspace();
 
@@ -63,6 +67,8 @@ export const CommandCenterPage: React.FC = () => {
   const [yMetric, setYMetric] = useState<'innovationScore' | 'reachScore' | 'loyaltyScore'>('innovationScore');
   const [selectedBrand, setSelectedBrand] = useState<PositioningBrand | null>(null);
   const [editingKpis, setEditingKpis] = useState(false);
+
+  const activeCompany = state.companyDossier;
 
   const handleMapIndustry = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -111,60 +117,64 @@ export const CommandCenterPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-4">
             <div className="inline-flex items-center gap-2 text-xs font-medium text-white/85">
-              <span>Where Marketing Data Meets Winning Decisions</span>
+              <span>Where Marketing Intelligence Meets Executive Decisions</span>
               <span aria-hidden="true">·</span>
               <span>{executionMode === 'live' ? 'Live Google Search Grounding Active' : 'Offline Consulting Demo Mode'}</span>
             </div>
 
             <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight leading-[1.14] text-balance">
-              Your All-in-One Marketing Intelligence &amp; Consulting Studio
+              Company-Specific Marketing Intelligence &amp; Strategic Consulting
             </h1>
 
             <p className="text-sm sm:text-base text-white/85 leading-relaxed max-w-2xl">
-              Research any real company, map 8–12 competitors on an interactive positioning grid,
-              diagnose product lifecycle &amp; pricing elasticity, craft 360° ad campaigns, or prep
-              a winning MBA case deck.
+              Research any real company once and carry its verified business model, pricing, and
+              industry dynamics across 10 specialized consulting practices, market sizing, pricing
+              simulations, campaign planning, and case decks.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => setActivePage('company')}
+                onClick={() => setActivePage('consulting')}
                 className="inline-flex items-center gap-2 h-11 px-5 text-sm font-semibold bg-white text-slate-900 rounded-lg hover:bg-white/90 transition-colors whitespace-nowrap"
               >
-                <Search className="w-4 h-4" />
-                <span>Search Any Company</span>
+                <Briefcase className="w-4 h-4" />
+                <span>
+                  {activeCompany
+                    ? `Consult on ${activeCompany.companyName}`
+                    : 'Open Consulting Centre'}
+                </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
                 type="button"
-                onClick={() => setActivePage('case-deck')}
+                onClick={() => setActivePage('company')}
                 className="inline-flex items-center gap-2 h-11 px-5 text-sm font-semibold text-white bg-white/15 border border-white/25 rounded-lg hover:bg-white/25 transition-colors whitespace-nowrap"
               >
-                <Briefcase className="w-4 h-4" />
-                <span>Case Deck Analyzer</span>
+                <Search className="w-4 h-4" />
+                <span>Research Company 360°</span>
               </button>
             </div>
           </div>
 
           <div className="lg:col-span-4 bg-black/20 border border-white/20 rounded-xl p-5 space-y-3">
-            <div className="text-xs font-semibold text-white/90">Consulting Suite Coverage</div>
+            <div className="text-xs font-semibold text-white/90">Decision Support Coverage</div>
             <div className="grid grid-cols-2 gap-2.5 text-xs">
               <div className="p-3 rounded-lg bg-white/10">
-                <div className="font-mono text-xl font-bold">10</div>
-                <div className="text-white/80 text-[11px]">Consulting Modules</div>
+                <div className="font-mono text-xl font-bold tabular-nums">10</div>
+                <div className="text-white/80 text-[11px]">Consulting Practices</div>
               </div>
               <div className="p-3 rounded-lg bg-white/10">
-                <div className="font-mono text-xl font-bold">4</div>
-                <div className="text-white/80 text-[11px]">Live Color Themes</div>
+                <div className="font-mono text-xl font-bold tabular-nums">20</div>
+                <div className="text-white/80 text-[11px]">Industry Models</div>
               </div>
               <div className="p-3 rounded-lg bg-white/10">
-                <div className="font-mono text-xl font-bold">6</div>
-                <div className="text-white/80 text-[11px]">Strategy Frameworks</div>
+                <div className="font-mono text-xl font-bold tabular-nums">10</div>
+                <div className="text-white/80 text-[11px]">Step Decision Spec</div>
               </div>
               <div className="p-3 rounded-lg bg-white/10">
-                <div className="font-mono text-xl font-bold">100%</div>
-                <div className="text-white/80 text-[11px]">Browser-Native</div>
+                <div className="font-mono text-xl font-bold tabular-nums">100%</div>
+                <div className="text-white/80 text-[11px]">Company-Aware</div>
               </div>
             </div>
           </div>
@@ -265,8 +275,7 @@ export const CommandCenterPage: React.FC = () => {
               Multi-Company Brand Positioning Grid (8–12 Real Brands)
             </h2>
             <p className="text-xs mt-0.5" style={{ color: 'var(--mg-text-muted)' }}>
-              Enter any industry below to map real competing brands and click any bubble for quick
-              insights
+              Enter any industry below to map competing brands and click any brand for strategic takeaways
             </p>
           </div>
 
@@ -414,7 +423,6 @@ export const CommandCenterPage: React.FC = () => {
                 </ResponsiveContainer>
               </div>
 
-              {/* Clickable Brand Bubbles / Spotlight Card */}
               <div className="lg:col-span-4 space-y-3">
                 <div className="text-xs font-semibold" style={{ color: 'var(--mg-text-muted)' }}>
                   Click a brand to inspect stats:
@@ -425,7 +433,7 @@ export const CommandCenterPage: React.FC = () => {
                       key={b.id}
                       type="button"
                       onClick={() => setSelectedBrand(b)}
-                      className={`px-2.5 py-1 rounded-full text-xs border transition-colors ${
+                      className={`px-2.5 py-1 rounded-md text-xs border transition-colors ${
                         selectedBrand?.id === b.id
                           ? 'text-white border-transparent font-semibold'
                           : 'mg-card hover:opacity-85'
@@ -449,7 +457,7 @@ export const CommandCenterPage: React.FC = () => {
                         className="font-mono font-bold px-2 py-0.5 rounded text-white"
                         style={{ backgroundColor: 'var(--mg-secondary)' }}
                       >
-                        {selectedBrand.estMarketSharePct}% Share
+                        Est. {selectedBrand.estMarketSharePct}% Share
                       </span>
                     </div>
                     <div style={{ color: 'var(--mg-text-muted)' }}>
@@ -470,13 +478,158 @@ export const CommandCenterPage: React.FC = () => {
         )}
       </section>
 
-      {/* Quick-Launch Cards to All Consulting Tools */}
+      {/* Framework Insights Dashboard Section */}
+      <section
+        className="mg-card rounded-2xl p-6 border-t-4 space-y-5"
+        style={{ borderTopColor: 'var(--mg-secondary)' }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4" style={{ borderColor: 'var(--mg-border)' }}>
+          <div>
+            <h2 className="font-display text-lg font-bold">Framework Insights</h2>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--mg-text-muted)' }}>
+              Completed framework intelligence, defensible scores, risks, KPIs, and strategic actions saved in your workspace
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActivePage('frameworks')}
+            style={{ backgroundColor: 'var(--mg-primary)' }}
+            className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold text-white rounded-lg hover:opacity-95 whitespace-nowrap"
+          >
+            <FlaskConical className="w-3.5 h-3.5" />
+            <span>
+              {(state.frameworkSessions || []).length > 0
+                ? 'Run or Compare Frameworks'
+                : 'Select & Run First Framework'}
+            </span>
+          </button>
+        </div>
+
+        {(state.frameworkSessions || []).length === 0 ? (
+          <div className="mg-surface-alt rounded-xl p-8 text-center space-y-2.5 text-xs">
+            <div className="font-display text-base font-bold">
+              No Framework Analyses Recorded Yet
+            </div>
+            <p className="max-w-lg mx-auto" style={{ color: 'var(--mg-text-muted)' }}>
+              Open the <strong>Marketing Framework &amp; Analysis Centre</strong> to select any
+              marketing, branding, pricing, consumer, or growth framework—your findings,
+              opportunities, risks, KPIs, and recommendations will populate here automatically.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {(state.frameworkSessions || []).slice(0, 4).map((sess) => {
+              const primaryAnalysis = sess.analyses[0];
+              const scorableMatches = sess.analyses.filter(
+                (a) => a.scorable && typeof a.strategicScore === 'number'
+              );
+              const avgScore =
+                scorableMatches.length > 0
+                  ? Math.round(
+                      scorableMatches.reduce((acc, a) => acc + (a.strategicScore ?? 0), 0) /
+                        scorableMatches.length
+                    )
+                  : null;
+              const opp =
+                primaryAnalysis?.strategicImplications[0] ||
+                primaryAnalysis?.findingsAndInterpretation[0];
+              const risk = primaryAnalysis?.gapsAndRisks[0];
+              const rec =
+                sess.synthesis?.unifiedPriorityPlan[0]?.priorityAction ||
+                primaryAnalysis?.actionableRecommendations[0]?.action;
+              const kpis = primaryAnalysis?.relevantKpis.slice(0, 3) || [];
+
+              return (
+                <div key={sess.id} className="mg-surface-alt rounded-xl p-5 space-y-3 text-xs border" style={{ borderColor: 'var(--mg-border)' }}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="text-[11px]" style={{ color: 'var(--mg-text-muted)' }}>
+                        {sess.createdAt} · {primaryAnalysis?.dataConfidence || 'Preliminary Qualitative'}
+                      </div>
+                      <h3 className="font-display text-sm font-bold leading-snug">
+                        {sess.title}
+                      </h3>
+                      <div className="text-[11px] font-medium" style={{ color: 'var(--mg-primary)' }}>
+                        Frameworks: {sess.frameworkNames.join(', ')}
+                      </div>
+                    </div>
+                    {avgScore !== null && (
+                      <div
+                        className="px-2.5 py-1.5 rounded-lg text-white text-center shrink-0"
+                        style={{ backgroundColor: 'var(--mg-secondary)' }}
+                      >
+                        <div className="text-[9px] uppercase">Index</div>
+                        <div className="font-mono text-sm font-bold tabular-nums">{avgScore}/100</div>
+                      </div>
+                    )}
+                  </div>
+
+                  <p className="leading-relaxed">
+                    {sess.synthesis?.consolidatedRecommendation ||
+                      primaryAnalysis?.executiveSummary}
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                    {opp && (
+                      <div className="mg-card rounded-lg p-2.5">
+                        <div className="font-bold">Main Finding / Opportunity</div>
+                        <p className="mt-0.5" style={{ color: 'var(--mg-text-muted)' }}>{opp}</p>
+                      </div>
+                    )}
+                    {risk && (
+                      <div className="mg-card rounded-lg p-2.5">
+                        <div className="font-bold">Threat / Risk &amp; Limitation</div>
+                        <p className="mt-0.5" style={{ color: 'var(--mg-text-muted)' }}>{risk}</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {rec && (
+                    <div className="text-[11px]">
+                      <strong>Top Recommendation:</strong> {rec}
+                    </div>
+                  )}
+
+                  {kpis.length > 0 && (
+                    <div className="text-[11px]" style={{ color: 'var(--mg-text-muted)' }}>
+                      <strong>KPIs:</strong> {kpis.join(' · ')}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveFrameworkSessionId(sess.id);
+                        setActivePage('frameworks');
+                      }}
+                      className="font-semibold hover:underline"
+                      style={{ color: 'var(--mg-primary)' }}
+                    >
+                      Inspect Full Analysis &amp; Visuals →
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActivePage('consulting')}
+                      className="font-semibold hover:underline"
+                      style={{ color: 'var(--mg-secondary)' }}
+                    >
+                      Convert to Action Plan
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Quick-Launch Cards to All Consulting Suites */}
       <section className="space-y-4">
         <div>
           <h2 className="font-display text-lg font-bold">Quick-Launch Consulting Suites</h2>
           <p className="text-xs" style={{ color: 'var(--mg-text-muted)' }}>
-            Jump directly into any of MarkeGuard’s specialized strategy, growth, or forecasting
-            modules
+            Jump directly into any specialized consulting, intelligence, growth, or forecasting workspace
           </p>
         </div>
 
